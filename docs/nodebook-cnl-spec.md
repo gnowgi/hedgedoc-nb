@@ -767,9 +767,10 @@ These are recognized by the built-in schema (you can use any attribute name, but
 Understanding how node IDs are generated helps avoid duplicate-node bugs.
 
 1. The name is lowercased.
-2. Special characters (anything not `a-z`, `0-9`, space, or hyphen) are removed.
-3. Each word is singularized: `cities` -> `city`, `humans` -> `human`, `wolves` -> `wolf`.
+2. Special characters are removed. Letters, vowel signs/accents and digits of every script are kept, along with spaces and hyphens. Text is Unicode-normalized first (NFKC), so `H₂O` and `H2O` match.
+3. Each English word is singularized: `cities` -> `city`, `humans` -> `human`, `wolves` -> `wolf`.
 4. Words are joined with underscores.
+5. In a bilingual name such as `Water/पानी`, only the part before the slash is used, so it matches plain `Water`. This applies when the part after the slash has no Latin letters or digits; `TCP/IP` is unaffected.
 
 **Invariant words** (not singularized): species, series, means, news, sheep, fish, deer, moose, aircraft, mathematics, physics, economics, politics, ethics, linguistics, thermodynamics, genetics.
 

@@ -62,23 +62,28 @@ Read it like a sentence: **Cow gives Milk**. **वाक्य की तरह 
 
 ## Writing in Hindi · हिन्दी में लिखना
 
-Write the name in English letters first, then `/`, then **one** Hindi word. Relations can be fully in Hindi.
-**नाम पहले अंग्रेज़ी अक्षरों में, फिर `/`, फिर हिन्दी में एक शब्द। संबंध पूरा हिन्दी में लिख सकते हैं।**
+You can write names and relations fully in Hindi.
+**आप नाम और संबंध पूरी तरह हिन्दी में लिख सकते हैं।**
 
 ```nodeBook
-# Machhli/मछली
-<में रहती है> Paani/पानी;
+# मछली
+<में रहती है> पानी;
 ```
 
-- ✅ `# Paani/पानी` or `# Paani`
-- ❌ `# पानी` (the graph will not show it · चित्र में नहीं दिखेगा)
+To show both languages, write English, then `/`, then Hindi. After that, `Water` and `Water/पानी` mean the same thing. But `पानी` alone is a different thing.
+**दोनों भाषाएँ दिखाने के लिए पहले अंग्रेज़ी, फिर `/`, फिर हिन्दी लिखिए। `Water` और `Water/पानी` एक ही वस्तु हैं, पर अकेला `पानी` अलग वस्तु माना जाएगा।**
+
+```nodeBook
+# Fish/मछली
+<lives in> Water/पानी;
+```
 
 ## If the graph looks wrong · अगर चित्र ठीक न दिखे
 
 - Is there a `#` and a space before the name? **नाम से पहले `#` और खाली जगह है?**
 - Is the relation inside `< >`? **संबंध `< >` के अंदर है?**
 - Is there a `;` at the end of the line? **पंक्ति के अंत में `;` है?**
-- Is the English spelling the same everywhere? **अंग्रेज़ी वर्तनी हर जगह एक जैसी है?**
+- Is the spelling the same everywhere? **वर्तनी हर जगह एक जैसी है?**
 - On a phone, `#`, `<`, `>` and `;` are on the symbols keyboard. **फ़ोन में ये चिह्न `?123` वाले कीबोर्ड पर मिलेंगे।**
 
 ## Ideas for your own graph · अपने चित्र के लिए विचार

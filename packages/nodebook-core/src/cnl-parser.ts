@@ -82,17 +82,6 @@ const RESERVED_STRUCTURAL_TYPES = new Set<string>([
   'transition'
 ])
 
-// Same id-canonicalisation rule used everywhere in this file for node names.
-function cnlNameToId(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .split(/\s+/)
-    .map(singularize)
-    .join('_')
-}
-
 interface NodeBlock {
   heading: string
   content: string[]
@@ -175,15 +164,33 @@ function singularize(word: string): string {
 }
 
 /**
+ * For a bilingual name such as `Water/पानी`, return only the Latin-script part, so that it
+ * identifies the same node as plain `Water`. Applies only when the text after the first slash
+ * has letters but no Latin letters or ASCII digits; names like `TCP/IP` are returned unchanged.
+ */
+function stripTranslation(name: string): string {
+  const slash = name.indexOf('/')
+  if (slash === -1) return name
+  const primary = name.slice(0, slash)
+  const translation = name.slice(slash + 1)
+  const isTranslation = /\p{L}/u.test(translation) && !/[\p{Script=Latin}0-9]/u.test(translation)
+  return isTranslation && /\p{Script=Latin}/u.test(primary) ? primary : name
+}
+
+/**
  * Generate a clean node ID from a display name.
  * Normalizes case, removes special chars, and singularizes each word
  * so that 'human', 'Human', 'humans', 'Humans' all produce the same ID.
+ *
+ * Letters, combining marks and digits of every script are kept. Marks (\p{M}) matter:
+ * without them Devanagari vowel signs are lost and 'पानी' becomes 'पन'. NFKC makes
+ * different encodings of the same text equal (composed/decomposed, 'H₂O'/'H2O').
  */
 function cleanName(name: string): string {
-  return name
+  return stripTranslation(name.normalize('NFKC'))
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, '')
     .split(/\s+/)
     .map(singularize)
     .join('_')
@@ -425,7 +432,7 @@ function processNodeHeading(heading: string): {
       if (RESERVED_STRUCTURAL_TYPES.has(tok.toLowerCase())) {
         if (!nodeType) nodeType = tok
       } else {
-        targetTypes.push({ displayName: tok, id: cnlNameToId(tok) })
+        targetTypes.push({ displayName: tok, id: cleanName(tok) })
       }
     }
     if (!nodeType) {
@@ -436,8 +443,8 @@ function processNodeHeading(heading: string): {
     nodeType = 'individual'
   }
 
-  const cleanBaseName = cnlNameToId(baseName)
-  const cleanAdjective = adjective ? cnlNameToId(adjective) : null
+  const cleanBaseName = cleanName(baseName)
+  const cleanAdjective = adjective ? cleanName(adjective) : null
   const id = cleanAdjective ? `${cleanAdjective}_${cleanBaseName}` : cleanBaseName
 
   // Implicit edges: [..] → is_a, (..) → member_of, one per non-reserved token.
@@ -667,20 +674,8 @@ function processNeighborhood(nodeId: string, lines: string[]): CnlOperation[] {
         targetBaseName = adjectiveMatch[2].trim()
       }
 
-      const cleanTargetBaseName = targetBaseName
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '')
-        .split(/\s+/)
-        .map(singularize)
-        .join('_')
-      const cleanTargetAdjective = targetAdjective
-        ? targetAdjective
-            .toLowerCase()
-            .replace(/[^a-z0-9\s-]/g, '')
-            .split(/\s+/)
-            .map(singularize)
-            .join('_')
-        : null
+      const cleanTargetBaseName = cleanName(targetBaseName)
+      const cleanTargetAdjective = targetAdjective ? cleanName(targetAdjective) : null
       const targetId = cleanTargetAdjective ? `${cleanTargetAdjective}_${cleanTargetBaseName}` : cleanTargetBaseName
       // Polarity is part of the edge identity so `<has> X` and `!<has> X` don't collide.
       const relId = `rel_${nodeId}_${negated ? 'not_' : ''}${trimmedRelName.toLowerCase().replace(/\s+/g, '_')}_${targetId}`
@@ -891,20 +886,8 @@ function processMorphNeighborhood(nodeId: string, morphId: string, lines: string
         targetBaseName = adjectiveMatch[2].trim()
       }
 
-      const cleanTargetBaseName = targetBaseName
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '')
-        .split(/\s+/)
-        .map(singularize)
-        .join('_')
-      const cleanTargetAdjective = targetAdjective
-        ? targetAdjective
-            .toLowerCase()
-            .replace(/[^a-z0-9\s-]/g, '')
-            .split(/\s+/)
-            .map(singularize)
-            .join('_')
-        : null
+      const cleanTargetBaseName = cleanName(targetBaseName)
+      const cleanTargetAdjective = targetAdjective ? cleanName(targetAdjective) : null
       const targetId = cleanTargetAdjective ? `${cleanTargetAdjective}_${cleanTargetBaseName}` : cleanTargetBaseName
       // Polarity is part of the edge identity so `<has> X` and `!<has> X` don't collide.
       const relId = `rel_${nodeId}_${negated ? 'not_' : ''}${trimmedRelName.toLowerCase().replace(/\s+/g, '_')}_${targetId}`
