@@ -15,6 +15,15 @@ Change the text. Watch the graph change.
 
 On a phone, tap the eye 👁 at the top to see the graph. **फ़ोन पर चित्र देखने के लिए ऊपर 👁 दबाइए।**
 
+## Write in Hindi · हिन्दी में लिखिए
+
+```nodeBook
+# मछली
+<में रहती है> पानी;
+```
+
+- **`# मेंढक` जोड़िए और उसे भी पानी से जोड़िए।**
+
 ## 1. Join the words · शब्दों को जोड़िए
 
 ```nodeBook
