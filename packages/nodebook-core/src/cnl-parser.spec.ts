@@ -874,3 +874,52 @@ describe('getOperationsFromCnl — Graph-Level Directives', () => {
     expect(getOperationsFromCnl('')).toEqual([])
   })
 })
+
+describe('Unicode node names', () => {
+  /** Unique node ids in order of appearance. */
+  const nodeIds = (cnl: string): string[] => [
+    ...new Set(opsOfType(getOperationsFromCnl(cnl), 'addNode').map((op) => op.id))
+  ]
+
+  it('keeps Devanagari names, including vowel signs', () => {
+    expect(nodeIds('# पानी\n# मछली')).toEqual(['पानी', 'मछली'])
+  })
+
+  it('keeps multi-word Hindi names distinct', () => {
+    expect(nodeIds('# हरी घास\n# नीला पानी')).toEqual(['हरी_घास', 'नीला_पानी'])
+  })
+
+  it('resolves relation targets, adjectives, types, mindmaps and morphs to the same ids', () => {
+    expect(nodeIds('# मछली\n<में रहती है> पानी;\n# पानी')).toEqual(['मछली', 'पानी'])
+    expect(nodeIds('# **हरी** घास\n# गाय\n<खाती है> **हरी** घास;')).toEqual(['हरी_घास', 'गाय'])
+    expect(nodeIds('# गाय [जानवर]\n# जानवर')).toEqual(['गाय', 'जानवर'])
+    expect(nodeIds('# पौधा <का भाग>\n- जड़\n- तना')).toEqual(['पौधा', 'जड़', 'तना'].map((s) => s.normalize('NFKC')))
+    expect(nodeIds('# पानी\n## बर्फ़\n<मिलती है> पहाड़;\n# पहाड़')).toHaveLength(2)
+  })
+
+  it('uses the same id in queries', () => {
+    expect(getGoalStrings(getOperationsFromCnl('# मछली\n\nwho <खाती है> मछली;'))).toContain(
+      "relation(X, 'मछली', 'खाती है')"
+    )
+  })
+
+  it('treats different encodings of the same text as one node', () => {
+    expect(nodeIds('# \u0958लम\n# \u0915\u093Cलम')).toHaveLength(1)
+    expect(nodeIds('# Caf\u00E9\n# Cafe\u0301')).toHaveLength(1)
+    expect(nodeIds('# H₂O\n# H2O')).toEqual(['h2o'])
+  })
+
+  it('does not merge names that differ only in non-ASCII letters', () => {
+    expect(nodeIds('# α-Glucose\n# β-Glucose\n# Café\n# Caf')).toHaveLength(4)
+  })
+
+  it('identifies a bilingual name by its Latin part', () => {
+    expect(nodeIds('# Water/पानी\n# Water\n# Water / पानी\n# Water/नीला पानी')).toEqual(['water'])
+    expect(nodeIds('# Fish\n<lives in> Waters/पानी;\n# Water')).toEqual(['fish', 'water'])
+  })
+
+  it('leaves other slashes and English names unchanged', () => {
+    expect(nodeIds('# TCP/IP\n# TCP\n# Humans\n# human')).toEqual(['tcpip', 'tcp', 'human'])
+    expect(nodeIds('# पानी/जल')).toEqual(['पानीजल'])
+  })
+})
