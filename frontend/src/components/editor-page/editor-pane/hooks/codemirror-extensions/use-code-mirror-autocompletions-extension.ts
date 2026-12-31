@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { allAppExtensions } from '../../../../../extensions/all-app-extensions'
+import { nodeBookFirstCompletion } from '../../autocompletions/nodebook-first-completion'
 import { autocompletion } from '@codemirror/autocomplete'
 import type { Extension } from '@codemirror/state'
 import { useMemo } from 'react'
@@ -14,7 +15,7 @@ import { useMemo } from 'react'
 export const useCodeMirrorAutocompletionsExtension = (): Extension => {
   return useMemo(() => {
     return autocompletion({
-      override: allAppExtensions.flatMap((extension) => extension.buildAutocompletion())
+      override: allAppExtensions.flatMap((extension) => extension.buildAutocompletion()).map(nodeBookFirstCompletion)
     })
   }, [])
 }
