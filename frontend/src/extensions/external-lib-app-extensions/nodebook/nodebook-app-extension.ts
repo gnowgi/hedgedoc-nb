@@ -8,6 +8,7 @@ import {
   basicCompletion,
   codeFenceRegex
 } from '../../../components/editor-page/editor-pane/autocompletions/basic-completion'
+import { regexCompletion } from '../../../components/editor-page/editor-pane/autocompletions/regex-completion'
 import type { MarkdownRendererExtension } from '../../../components/markdown-renderer/extensions/_base-classes/markdown-renderer-extension'
 import { AppExtension } from '../../_base-classes/app-extension'
 import { buildNodeBookInBlockCompletions } from '@nodebook/react'
@@ -53,14 +54,13 @@ export class NodeBookAppExtension extends AppExtension {
   buildAutocompletion(): CompletionSource[] {
     return [
       ...buildNodeBookInBlockCompletions(),
-      basicCompletion(codeFenceRegex, '```nodeBook\n# Node Name [Type]\nattribute: value;\n<relation> Target;\n```'),
+      // Boosted, so that the basic graph is the preselected suggestion
+      regexCompletion(codeFenceRegex, [
+        { label: '```nodeBook\n# Node Name [Type]\nattribute: value;\n<relation> Target;\n```', boost: 10 }
+      ]),
       basicCompletion(
         codeFenceRegex,
         '```nodeBook\n# Process [Transition]\n<has prior_state> 2 Input;\n<has post_state> Output;\n```'
-      ),
-      basicCompletion(
-        codeFenceRegex,
-        '```nodeBook\n# Cash [Asset]\nbalance: 10000;\n\n# Buy Inventory [Transaction]\ndate: 2026-01-15;\n<debit> 5000 Inventory;\n<credit> 5000 Cash;\n```'
       ),
       basicCompletion(
         codeFenceRegex,
