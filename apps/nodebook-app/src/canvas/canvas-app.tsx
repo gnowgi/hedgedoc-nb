@@ -29,7 +29,7 @@ import { download, fileNameFor, findPages, writePage } from './page'
 import type { Page } from './page'
 import { GUIDE, LOGIN, SITE, useSession } from './session'
 import type { MenuGroup } from './menu'
-import { codeBlock, newPageAddress, pageContent } from './share'
+import { codeBlock, newPageAddress, pageContent, textFromHash } from './share'
 import {
   attributeRef,
   buildView,
@@ -782,16 +782,43 @@ export const CanvasApp: React.FC = () => {
     })
   }
 
-  const openPage = (next: Page) => {
+  const openPage = (next: Page) => openText(next.text, next)
+  const openText = (nextText: string, nextPage?: Page) => {
     setForm(undefined)
     setChosen(undefined)
     setStates({})
-    setPage(next)
-    setText(next.text)
-    setSavedText(next.text)
+    setPage(nextPage)
+    setText(nextText)
+    setSavedText(nextText)
     setEditorKey((key) => key + 1)
     setTab('graph')
   }
+
+  const isAtRisk = !isEmpty && text !== savedText
+
+  // A page sent its graph here with "Open in canvas"
+  useEffect(() => {
+    const sent = textFromHash(window.location.hash)
+    if (sent === undefined) return
+    // Otherwise a reload would bring the original back and lose the changes
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    if (sent.trim() === text.trim()) return
+    const open = () => {
+      openText(sent)
+      setMessage('This is your own copy. Change it as you like, the page stays as it is.')
+    }
+    if (!isAtRisk) return open()
+    setForm({
+      title: 'Open a copy of this graph?',
+      note: 'The graph that is on the canvas now isn’t saved. The copy replaces it. To keep your graph, cancel and save it first.',
+      fields: [],
+      submitLabel: 'Replace my graph',
+      danger: true,
+      onSubmit: open
+    })
+    // Only when the canvas is opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const openFile = async (file: File) => {
     let markdown: string
@@ -806,7 +833,6 @@ export const CanvasApp: React.FC = () => {
       setMessage(`There is no nodeBook graph in “${file.name}”.`)
       return
     }
-    const isAtRisk = !isEmpty && text !== savedText
     if (pages.length === 1 && !isAtRisk) return openPage(pages[0])
     const labelOf = (p: Page, i: number) => {
       const names = buildView(p.text, {})

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { describe, expect, it } from 'vitest'
-import { codeBlock, newPageAddress, pageContent } from './share'
+import { codeBlock, newPageAddress, pageContent, textFromHash } from './share'
 
 describe('sharing', () => {
   it('makes a code block', () => expect(codeBlock('# A\n\n')).toBe('```nodeBook\n# A\n```\n'))
@@ -19,6 +19,12 @@ describe('sharing', () => {
     expect(address.searchParams.get('content')).toBe(
       '# पानी & more\n\n```nodeBook\n# पानी\n<a+b> #1;\n```\n'
     )
+  })
+  it('reads the graph that a page sends', () => {
+    const text = '# पानी 100%\n<a+b> #1;\n'
+    expect(textFromHash('#text=' + encodeURIComponent(text))).toBe(text)
+    expect(textFromHash('')).toBeUndefined()
+    expect(textFromHash('#text=%E0%A4')).toBeUndefined()
   })
   it('refuses text that is too long for an address', () =>
     expect(newPageAddress('https://example.org', 'अ'.repeat(1400))).toBeUndefined())
