@@ -54,6 +54,60 @@ const RELATION_ALIAS_MAP: Record<string, string> = {
   'out-flow': 'has post_state'
 }
 
+/**
+ * Other ways to write the standard relations. Upper or lower case, and a space or an underscore, make no difference.
+ * A plain "is" is left out on purpose: "Sky is Blue" doesn't say that the sky is a kind of blue.
+ */
+const STANDARD_RELATIONS: Record<string, string> = {
+  'is a': 'is_a',
+  'is an': 'is_a',
+  are: 'is_a',
+  'type of': 'is_a',
+  'is type of': 'is_a',
+  'is a type of': 'is_a',
+  'part of': 'part_of',
+  'is part of': 'part_of',
+  'member of': 'member_of',
+  'is member of': 'member_of',
+  'is a member of': 'member_of',
+  'instance of': 'instance_of',
+  'is instance of': 'instance_of',
+  'is an instance of': 'instance_of'
+}
+
+/** The name under which nodeBook stores and reasons with a relation, e.g. "is a type of" → "is_a". */
+export function canonicalRelationName(name: string): string {
+  const trimmed = name.trim()
+  const key = trimmed.toLowerCase()
+  const standardKey = key.replace(/[\s_]+/g, ' ')
+  if (Object.hasOwn(RELATION_ALIAS_MAP, key)) return RELATION_ALIAS_MAP[key]
+  return Object.hasOwn(STANDARD_RELATIONS, standardKey) ? STANDARD_RELATIONS[standardKey] : trimmed
+}
+
+const UNDERSCORED_STANDARD_NAMES = new Set([
+  ...Object.values(STANDARD_RELATIONS),
+  'has_part',
+  'has_member',
+  'has_instance'
+])
+
+/** How a relation is shown to people: "is a" instead of `is_a`. Names that people made up stay as they are. */
+export function relationLabel(name: string): string {
+  return UNDERSCORED_STANDARD_NAMES.has(name) ? name.replaceAll('_', ' ') : name
+}
+
+/** Like canonicalRelationName, and understands the earlier names for the inverse of `is_a` in questions. */
+function queriedRelationName(name: string): string {
+  return /^\s*(?:has[\s_]subtype|is a parent type of)\s*$/i.test(name) ? 'includes' : canonicalRelationName(name)
+}
+
+/** Synonyms of a standard relation share an id, so that writing the same fact twice gives one edge. */
+function relationIdPart(name: string): string {
+  const canonical = canonicalRelationName(name)
+  const isStandard = Object.values(STANDARD_RELATIONS).includes(canonical)
+  return (isStandard ? canonical : name).toLowerCase().replace(/\s+/g, '_')
+}
+
 /** Maps role synonyms to their canonical form. */
 const ROLE_SYNONYM_MAP: Record<string, string> = {
   class: 'class',
@@ -258,7 +312,7 @@ function parseMindmapBlock(lines: string[]): CnlOperation[] {
   if (!headingMatch) return ops
 
   const rootName = headingMatch[1].trim()
-  const relationLabel = headingMatch[2].trim()
+  const relationLabel = canonicalRelationName(headingMatch[2])
   const rootId = cleanName(rootName)
 
   ops.push({
@@ -512,7 +566,7 @@ function processNeighborhood(nodeId: string, lines: string[]): CnlOperation[] {
     // <rel> what; — "What is this node <rel> to?"
     const targetMatch = trimmed.match(CNL_QUERY_TARGET_REGEX)
     if (targetMatch) {
-      const rel = targetMatch[1].trim()
+      const rel = queriedRelationName(targetMatch[1])
       const goalString = `relation(${prologAtom(nodeId)}, X, ${prologAtom(rel)})`
       const queryId = `query_${fnv1aHash(goalString)}_${nodeId}`
       ops.push({ type: 'addQuery', payload: { id: queryId, goalString, displayString: trimmed }, id: queryId })
@@ -555,7 +609,7 @@ function processNeighborhood(nodeId: string, lines: string[]): CnlOperation[] {
     // who <rel> Target; — graph-level query even inside a node block
     const sourceMatch = trimmed.match(CNL_QUERY_SOURCE_REGEX)
     if (sourceMatch) {
-      const rel = sourceMatch[1].trim()
+      const rel = queriedRelationName(sourceMatch[1])
       const targetName = sourceMatch[2].trim()
       const targetId = cleanName(targetName)
       const goalString = `relation(X, ${prologAtom(targetId)}, ${prologAtom(rel)})`
@@ -650,7 +704,7 @@ function processNeighborhood(nodeId: string, lines: string[]): CnlOperation[] {
     const negated = Boolean(negationMarker)
     const trimmedRelName = relationName.trim()
     const isAccountingRelation = trimmedRelName === 'debit' || trimmedRelName === 'credit'
-    const mappedRelName = RELATION_ALIAS_MAP[trimmedRelName.toLowerCase()] ?? trimmedRelName
+    const mappedRelName = canonicalRelationName(trimmedRelName)
     for (const rawTarget of targets
       .split(';')
       .map((t) => t.trim())
@@ -678,7 +732,7 @@ function processNeighborhood(nodeId: string, lines: string[]): CnlOperation[] {
       const cleanTargetAdjective = targetAdjective ? cleanName(targetAdjective) : null
       const targetId = cleanTargetAdjective ? `${cleanTargetAdjective}_${cleanTargetBaseName}` : cleanTargetBaseName
       // Polarity is part of the edge identity so `<has> X` and `!<has> X` don't collide.
-      const relId = `rel_${nodeId}_${negated ? 'not_' : ''}${trimmedRelName.toLowerCase().replace(/\s+/g, '_')}_${targetId}`
+      const relId = `rel_${nodeId}_${negated ? 'not_' : ''}${relationIdPart(trimmedRelName)}_${targetId}`
 
       ops.push({
         type: 'addNode',
@@ -727,7 +781,7 @@ function processMorphNeighborhood(nodeId: string, morphId: string, lines: string
 
     const targetMatch = trimmed.match(CNL_QUERY_TARGET_REGEX)
     if (targetMatch) {
-      const rel = targetMatch[1].trim()
+      const rel = queriedRelationName(targetMatch[1])
       const goalString = `relation(${prologAtom(nodeId)}, X, ${prologAtom(rel)})`
       const queryId = `query_${fnv1aHash(goalString)}_${nodeId}_${morphId}`
       ops.push({ type: 'addQuery', payload: { id: queryId, goalString, displayString: trimmed }, id: queryId })
@@ -766,7 +820,7 @@ function processMorphNeighborhood(nodeId: string, morphId: string, lines: string
     // who <rel> Target; — graph-level query even inside a morph block
     const sourceMatch = trimmed.match(CNL_QUERY_SOURCE_REGEX)
     if (sourceMatch) {
-      const rel = sourceMatch[1].trim()
+      const rel = queriedRelationName(sourceMatch[1])
       const targetName = sourceMatch[2].trim()
       const targetId = cleanName(targetName)
       const goalString = `relation(X, ${prologAtom(targetId)}, ${prologAtom(rel)})`
@@ -862,7 +916,7 @@ function processMorphNeighborhood(nodeId: string, morphId: string, lines: string
     const negated = Boolean(negationMarker)
     const trimmedRelName = relationName.trim()
     const isAccountingRelation = trimmedRelName === 'debit' || trimmedRelName === 'credit'
-    const mappedRelName = RELATION_ALIAS_MAP[trimmedRelName.toLowerCase()] ?? trimmedRelName
+    const mappedRelName = canonicalRelationName(trimmedRelName)
     for (const rawTarget of targets
       .split(';')
       .map((t) => t.trim())
@@ -890,7 +944,7 @@ function processMorphNeighborhood(nodeId: string, morphId: string, lines: string
       const cleanTargetAdjective = targetAdjective ? cleanName(targetAdjective) : null
       const targetId = cleanTargetAdjective ? `${cleanTargetAdjective}_${cleanTargetBaseName}` : cleanTargetBaseName
       // Polarity is part of the edge identity so `<has> X` and `!<has> X` don't collide.
-      const relId = `rel_${nodeId}_${negated ? 'not_' : ''}${trimmedRelName.toLowerCase().replace(/\s+/g, '_')}_${targetId}`
+      const relId = `rel_${nodeId}_${negated ? 'not_' : ''}${relationIdPart(trimmedRelName)}_${targetId}`
 
       ops.push({
         type: 'addNode',
@@ -1046,7 +1100,7 @@ export function getOperationsFromCnl(cnlText: string): CnlOperation[] {
     // who <rel> Target; — "Who <rel> Target?"
     const sourceMatch = trimmed.match(CNL_QUERY_SOURCE_REGEX)
     if (sourceMatch) {
-      const rel = sourceMatch[1].trim()
+      const rel = queriedRelationName(sourceMatch[1])
       const targetName = sourceMatch[2].trim()
       const targetId = cleanName(targetName)
       const goalString = `relation(X, ${prologAtom(targetId)}, ${prologAtom(rel)})`

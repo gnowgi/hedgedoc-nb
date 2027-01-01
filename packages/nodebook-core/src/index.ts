@@ -30,7 +30,7 @@ export type {
 } from './types'
 
 // Parser
-export { getOperationsFromCnl } from './cnl-parser'
+export { canonicalRelationName, getOperationsFromCnl, relationLabel } from './cnl-parser'
 
 // Editing CNL text by graph operations
 export { editCnl, getLinesOfNode, getUnreadLines } from './cnl-edit'

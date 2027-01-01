@@ -32,7 +32,7 @@ describe('buildCytoscapeElements', () => {
     expect(label).toContain('𝘊')
 
     const edgeLabels = edges.map((e) => e.data.label)
-    expect(edgeLabels).toContain('is_a')
+    expect(edgeLabels).toContain('is a')
     expect(edgeLabels).toContain('part of')
   })
 
@@ -137,7 +137,7 @@ describe('containment view', () => {
     expect(animal.data.parent).toBe('creature')
 
     const edgeLabels = elements.filter((e) => e.group === 'edges').map((e) => e.data.label)
-    expect(edgeLabels).not.toContain('is_a')
+    expect(edgeLabels).not.toContain('is a')
     expect(edgeLabels).toContain('likes')
 
     // inline attributes ride along inside the node label

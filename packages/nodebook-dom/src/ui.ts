@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import { relationLabel } from '@nodebook/core'
 import type { CnlGraphData, CnlNode, InferredEdge } from '@nodebook/core'
 import type { Core } from 'cytoscape'
 import { filterGraphForMorphs } from './elements'
@@ -223,13 +224,13 @@ export function buildInspectorContent(doc: Document, nodeId: string, ctx: Inspec
     for (const edge of outgoing) {
       const item = doc.createElement('li')
       if (edge.negated) item.className = 'nb-ui-negated'
-      item.textContent = `${edge.name} → ${nodeNames.get(edge.target_id) ?? edge.target_id}`
+      item.textContent = `${relationLabel(edge.name)} → ${nodeNames.get(edge.target_id) ?? edge.target_id}`
       list.appendChild(item)
     }
     for (const edge of incoming) {
       const item = doc.createElement('li')
       if (edge.negated) item.className = 'nb-ui-negated'
-      item.textContent = `${nodeNames.get(edge.source_id) ?? edge.source_id} → ${edge.name}`
+      item.textContent = `${nodeNames.get(edge.source_id) ?? edge.source_id} → ${relationLabel(edge.name)}`
       list.appendChild(item)
     }
     panel.appendChild(list)
@@ -246,8 +247,8 @@ export function buildInspectorContent(doc: Document, nodeId: string, ctx: Inspec
       item.className = 'nb-ui-inferred'
       item.textContent =
         edge.source_id === node.id
-          ? `${edge.name} → ${nodeNames.get(edge.target_id) ?? edge.target_id}`
-          : `${nodeNames.get(edge.source_id) ?? edge.source_id} → ${edge.name}`
+          ? `${relationLabel(edge.name)} → ${nodeNames.get(edge.target_id) ?? edge.target_id}`
+          : `${nodeNames.get(edge.source_id) ?? edge.source_id} → ${relationLabel(edge.name)}`
       item.title = `${edge.inferenceRule}: ${edge.proofPath.join(' → ')}`
       list.appendChild(item)
     }

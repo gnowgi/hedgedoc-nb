@@ -54,11 +54,10 @@ relationType: provides, An agent provides resources to an event, domain: Agent, 
 relationType: receives, An agent receives resources from an event, domain: Agent, range: Event
 relationType: duality, Connects reciprocal events, symmetric: true, domain: Event, range: Event
 relationType: stockflow, Connects an economic event to the resource it affects, domain: Event, range: Resource
-relationType: is_a, Subsumption between two types/classes, domain: class, range: class, symmetric: false, transitive: true, inverse: has_subtype
+relationType: is_a, Subsumption between two types/classes, domain: class, range: class, symmetric: false, transitive: true, inverse: includes
 relationType: member_of, An individual belongs to a class, domain: individual, range: class, symmetric: false, transitive: false, inverse: has_member
 relationType: instance_of, An individual is an instance of a class, domain: individual, range: class, symmetric: false, transitive: false, inverse: has_instance
 relationType: part_of, One entity is a part of another entity, symmetric: false, transitive: true, inverse: has_part
-relationType: is a type of, A class is a subtype of another class, domain: class, range: class, transitive: true, inverse: is a parent type of
 relationType: has prior_state, Defines the inputs and conditions for a transition, domain: Transition
 relationType: has post_state, Defines the outputs of a transition, domain: Transition
 relationType: debit, Debits an account, domain: Transaction, range: Account|Asset|Liability|Equity|Revenue|Expense
