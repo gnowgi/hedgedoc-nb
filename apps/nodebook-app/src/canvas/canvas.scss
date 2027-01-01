@@ -331,6 +331,26 @@ main {
   }
 }
 
+.run {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 20px 4px 14px;
+  border-radius: 22px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgb(20 40 35 / 25%);
+}
+
+.running p {
+  // Keeps its height when the news is longer, so that the buttons stay where they are
+  min-height: 2.9em;
+  margin-bottom: 8px;
+}
+
 aside {
   display: flex;
   flex-direction: column;

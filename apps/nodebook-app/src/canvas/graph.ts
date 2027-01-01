@@ -186,6 +186,21 @@ export function createGraph(container: HTMLElement): Core {
       {
         selector: 'node.goal',
         style: { 'border-width': 4, 'border-color': '#d1495b', 'border-style': 'dashed' }
+      },
+      {
+        selector: 'node.ready',
+        style: { 'background-color': '#6a55b8', color: '#ffffff', 'border-width': 3 }
+      },
+      { selector: 'node.used-up', style: { opacity: 0.55 } },
+      {
+        selector: 'node[kind = "token"]',
+        style: {
+          shape: 'ellipse',
+          'background-color': '#d1495b',
+          'border-width': 0,
+          events: 'no',
+          'z-index': 20
+        }
       }
     ]
   })
@@ -320,6 +335,83 @@ export function uncover(cy: Core, id: string, coveredHeight: number): void {
   const bottom = node.renderedPosition().y + node.renderedHeight() / 2 + 16
   const limit = cy.height() - coveredHeight
   if (bottom > limit) cy.animate({ panBy: { x: 0, y: limit - bottom } }, { duration: 250 })
+}
+
+/**
+ * Shows how much there is of everything, and which processes can run.
+ *
+ * @return takes it away again
+ */
+export function showAmounts(cy: Core, amounts: Map<string, number>, ready: string[]): () => void {
+  const plain = new Map<string, { label: string; w: number; h: number }>()
+  cy.batch(() => {
+    for (const [id, amount] of amounts) {
+      const node = cy.getElementById('n:' + id)
+      if (node.empty()) continue
+      const { label, w } = node.data()
+      plain.set(node.id(), { label, w, h: node.data('h') })
+      const next = `${label}\n${amount > 0 && amount <= 6 && Number.isInteger(amount) ? '●'.repeat(amount) + ' ' : ''}${amount}`
+      const size = measure(next, NODE_FONT)
+      node.data({ label: next, w: Math.max(w, size.w + 32), h: size.h + 20 })
+      node.toggleClass('used-up', amount === 0)
+    }
+    for (const id of ready) cy.getElementById('n:' + id).addClass('ready')
+  })
+  return () => {
+    if (cy.destroyed()) return
+    cy.batch(() => {
+      for (const [id, data] of plain) cy.getElementById(id).data(data)
+      cy.nodes().removeClass('ready used-up')
+    })
+  }
+}
+
+/** Dots move along the arrows: first into the process, then out of it */
+export function showFlow(cy: Core, process: string): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const arcs = cy.getElementById('n:' + process).connectedEdges('[?isArc]')
+  arcs.forEach((arc) => {
+    const isInput = arc.target().id() === 'n:' + process
+    const token = cy.add({
+      group: 'nodes',
+      data: { label: '', kind: 'token', w: 14, h: 14 },
+      position: { ...arc.source().position() }
+    })
+    if (!isInput) token.style('opacity', 0)
+    token
+      .delay(isInput ? 0 : 450)
+      .animate({ style: { opacity: 1 } }, { duration: 1 })
+      .animate(
+        { position: { ...arc.target().position() } },
+        { duration: 450, easing: 'ease-in-out-quad', complete: () => token.remove() }
+      )
+  })
+}
+
+export function stopFlow(cy: Core): void {
+  if (!cy.destroyed()) cy.nodes('[kind = "token"]').stop(true).remove()
+}
+
+/** Makes the drawing fit above something that covers the bottom */
+export function fitAbove(cy: Core, coveredHeight: number): void {
+  if (cy.nodes().empty()) return
+  // Not boundingBox(), which makes cytoscape draw changed labels at their old size
+  const edgesOf = (axis: 'x' | 'y', size: (n: cytoscape.NodeSingular) => number) => {
+    const ends = cy
+      .nodes()
+      .map((n) => [n.position(axis) - size(n) / 2, n.position(axis) + size(n) / 2])
+    return [Math.min(...ends.map((e) => e[0])), Math.max(...ends.map((e) => e[1]))]
+  }
+  const [x1, x2] = edgesOf('x', (n) => n.width())
+  const [y1, y2] = edgesOf('y', (n) => n.height())
+  const margin = 24
+  const height = Math.max(80, cy.height() - coveredHeight - 2 * margin)
+  const zoom = Math.min(1.15, (cy.width() - 2 * margin) / (x2 - x1), height / (y2 - y1))
+  const pan = {
+    x: cy.width() / 2 - (zoom * (x1 + x2)) / 2,
+    y: margin + height / 2 - (zoom * (y1 + y2)) / 2
+  }
+  cy.animate({ zoom, pan }, { duration: 300 })
 }
 
 export async function savePicture(cy: Core, format: 'png' | 'jpg' | 'svg'): Promise<void> {

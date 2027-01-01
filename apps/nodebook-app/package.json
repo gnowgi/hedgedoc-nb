@@ -25,6 +25,7 @@
     "@codemirror/view": "6.34.3",
     "@lezer/highlight": "1.2.1",
     "@nodebook/core": "workspace:*",
+    "@nodebook/dom": "workspace:*",
     "@nodebook/react": "workspace:*",
     "@tauri-apps/api": "^2.10.1",
     "@uiw/react-codemirror": "4.23.8",

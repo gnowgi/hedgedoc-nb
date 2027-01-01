@@ -38,7 +38,7 @@ export interface ProcessModel {
  * Extract the process structure from a (morph-filtered) graph, or null when
  * the graph has no transition-role node with prior/post arcs.
  */
-export function buildProcessModel(graph: CnlGraphData): ProcessModel | null {
+export function buildProcessModel(graph: Pick<CnlGraphData, 'nodes' | 'edges'>): ProcessModel | null {
   const transitionIds: string[] = []
   const placeIds = new Set<string>()
   const priorArcs = new Map<string, ProcessArc[]>()

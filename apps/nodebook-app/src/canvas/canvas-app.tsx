@@ -15,13 +15,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowClockwise as IconRedo,
   ArrowCounterclockwise as IconUndo,
+  PlayFill as IconRun,
   PlusLg as IconPlus,
   ThreeDotsVertical as IconMore
 } from 'react-bootstrap-icons'
 import { EXAMPLES } from './examples'
 import { Form } from './form'
 import type { FormField } from './form'
-import { createGraph, savePicture, showView, uncover } from './graph'
+import {
+  createGraph,
+  fitAbove,
+  savePicture,
+  showAmounts,
+  showFlow,
+  showView,
+  stopFlow,
+  uncover
+} from './graph'
+import type { Amounts } from './run'
+import { addMore, processesOf, runOnce, startAmounts } from './run'
+import { isTransitionEnabled } from '@nodebook/dom'
 import type { Point } from './layout'
 import { lineMarks, setMarks } from './line-marks'
 import { Menu } from './menu'
@@ -42,6 +55,7 @@ import {
   stateNameOf,
   valueText
 } from './view'
+import type { View } from './view'
 
 const STORAGE_KEY = 'nodebook-canvas-prototype'
 
@@ -153,6 +167,36 @@ export const CanvasApp: React.FC = () => {
   const edge = view.edges.find((e) => 'e:' + e.id === chosen)
   const conclusion = showConclusions ? view.inferred.find((e) => 'i:' + e.id === chosen) : undefined
   const nameOf = (id: string) => view.nodes.find((n) => n.id === id)?.name ?? id
+  /** Trying out the processes. Every change of the graph ends it, because then the amounts mean nothing. */
+  const [run, setRun] = useState<{ view: View; amounts: Amounts; news: string }>()
+  const model = useMemo(() => processesOf(view), [view])
+  const running = model && run?.view === view ? run : undefined
+  const startRun = () => {
+    if (!model) return
+    setForm(undefined)
+    setMessage(undefined)
+    setConnectFrom(undefined)
+    setChosen(undefined)
+    setTab('graph')
+    if (cyRef.current) stopFlow(cyRef.current)
+    setRun({
+      view,
+      amounts: startAmounts(model),
+      news: 'Tap a process to run it. Tap anything else to add more of it.'
+    })
+  }
+  const runProcess = (id: string) => {
+    if (!running || !model) return
+    const result = runOnce(model, running.amounts, id, nameOf)
+    if ('problem' in result) return setRun({ ...running, news: result.problem })
+    if (cyRef.current) showFlow(cyRef.current, id)
+    const made = (model.postArcs.get(id) ?? []).map((a) => `${a.weight} ${nameOf(a.placeId)}`)
+    setRun({
+      ...running,
+      amounts: result.amounts,
+      news: `“${nameOf(id)}” ran${made.length > 0 ? ` and made ${made.join(', ')}` : ''}.`
+    })
+  }
   const stateOf = (id: string) => {
     const wanted = states[id]
     return view.nodes.find((n) => n.id === id)?.morphs.some((m, i) => i > 0 && m.name === wanted)
@@ -508,6 +552,20 @@ export const CanvasApp: React.FC = () => {
   const handlers = useRef<{ tap?: TapHandler; doubleTap?: TapHandler }>({})
   handlers.current = {
     tap: (id, place, at) => {
+      if (running) {
+        const target = id?.startsWith('n:') ? id.slice(2) : undefined
+        if (!target || !model) return
+        if (model.transitionIds.includes(target)) runProcess(target)
+        else if (model.placeIds.has(target)) {
+          const amounts = addMore(model, running.amounts, target)
+          setRun({
+            ...running,
+            amounts,
+            news: `Now there is ${amounts.get(target)} ${nameOf(target)}.`
+          })
+        }
+        return
+      }
       if (connectFrom) {
         setConnectFrom(undefined)
         if (id === undefined) askRelation(connectFrom, undefined, place, at)
@@ -520,6 +578,7 @@ export const CanvasApp: React.FC = () => {
       setChosen(id)
     },
     doubleTap: (id, place, at) => {
+      if (running) return
       if (connectFrom) return
       if (id === undefined) askNode(place, at)
       else if (id.startsWith('n:')) askRenameNode(id.slice(2), at)
@@ -529,9 +588,13 @@ export const CanvasApp: React.FC = () => {
   const chosenRef = useRef(chosen)
   chosenRef.current = chosen
 
+  const isRunning = useRef(false)
+  isRunning.current = running !== undefined
+
   const placeHandle = useCallback(() => {
     const cy = cyRef.current
     if (!cy || dragging.current) return
+    if (isRunning.current) return setAnchor(undefined)
     const id =
       hovered.current ?? (chosenRef.current?.startsWith('n:') ? chosenRef.current : undefined)
     const target = id ? cy.getElementById(id) : undefined
@@ -606,6 +669,36 @@ export const CanvasApp: React.FC = () => {
     const timer = setTimeout(show, 500)
     return () => clearTimeout(timer)
   }, [view, showConclusions])
+
+  // After the effect that shows the view, because that one writes the plain labels
+  useEffect(() => {
+    const cy = cyRef.current
+    if (!cy || !running || !model) return
+    const ready = model.transitionIds.filter((id) =>
+      isTransitionEnabled(model, running.amounts, id)
+    )
+    return showAmounts(cy, running.amounts, ready)
+  }, [running, model, showConclusions])
+
+  useEffect(() => {
+    const cy = cyRef.current
+    if (!cy || !running) return
+    placeHandle()
+    const fit = () =>
+      requestAnimationFrame(() => {
+        if (cy.destroyed()) return
+        cy.resize()
+        fitAbove(cy, isRunning.current ? (card.current?.offsetHeight ?? 0) : 80)
+      })
+    // When the warning has made room
+    fit()
+    return () => {
+      stopFlow(cy)
+      fit()
+    }
+    // Only at the start and at the end
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running === undefined])
 
   useEffect(() => {
     const cy = cyRef.current
@@ -968,7 +1061,12 @@ export const CanvasApp: React.FC = () => {
   const viewGroup: MenuGroup = {
     title: 'View',
     items: [
-      { label: 'Arrange again', hint: 'Spread the nodes out again', onSelect: arrange },
+      {
+        label: 'Arrange again',
+        hint: 'Spread the nodes out again',
+        disabled: !!running,
+        onSelect: arrange
+      },
       {
         label: `Show conclusions${view.inferred.length > 0 ? ` (${view.inferred.length})` : ''}`,
         hint: 'What follows from your relations',
@@ -998,7 +1096,7 @@ export const CanvasApp: React.FC = () => {
     ]
   }
   const needsWarning =
-    session.state === 'guest' && !isEmpty && text !== savedText && !isWarningHidden
+    session.state === 'guest' && !isEmpty && text !== savedText && !isWarningHidden && !running
 
   const properties = node ? view.attributes.filter((a) => a.source_id === node.id) : []
 
@@ -1008,6 +1106,7 @@ export const CanvasApp: React.FC = () => {
         <h1 title={page && `Opened from ${page.name}`}>{page?.name ?? 'nodeBook canvas'}</h1>
         <button
           className='primary wide'
+          disabled={!!running}
           title='Add a node. You can also double-click an empty place'
           onClick={() => askNode()}>
           Add node
@@ -1026,7 +1125,11 @@ export const CanvasApp: React.FC = () => {
           onClick={() => editor.current && redo(editor.current)}>
           <IconRedo />
         </button>
-        <button className='wide' title='Spread the nodes out again' onClick={arrange}>
+        <button
+          className='wide'
+          title='Spread the nodes out again'
+          disabled={!!running}
+          onClick={arrange}>
           Arrange
         </button>
         <label className='wide' title='Show what follows from your relations, as dashed lines'>
@@ -1129,7 +1232,7 @@ export const CanvasApp: React.FC = () => {
             <line x1={thread.from.x} y1={thread.from.y} x2={thread.to.x} y2={thread.to.y} />
           </svg>
         )}
-        {anchor && !form && !connectFrom && (
+        {anchor && !form && !connectFrom && !running && (
           <button
             className='handle'
             style={{ left: anchor.x, top: anchor.y }}
@@ -1154,6 +1257,28 @@ export const CanvasApp: React.FC = () => {
         )}
         {form && <Form key={form.title} {...form} onCancel={() => setForm(undefined)} />}
 
+        {model && !running && !form && !chosen && !connectFrom && (
+          <button
+            className='primary run'
+            title='Try out the processes: see what is used up and what is made'
+            onClick={startRun}>
+            <IconRun /> Run
+          </button>
+        )}
+        {!form && running && model && (
+          <section className='card running' ref={card} aria-label='Running'>
+            <p role='status'>{running.news}</p>
+            <div className='row'>
+              {model.transitionIds.length === 1 && (
+                <button className='primary' onClick={() => runProcess(model.transitionIds[0])}>
+                  Run
+                </button>
+              )}
+              <button onClick={startRun}>Start again</button>
+              <button onClick={() => setRun(undefined)}>Back to drawing</button>
+            </div>
+          </section>
+        )}
         {!form && node && (
           <section className='card' ref={card} aria-label={node.name}>
             <h2>{node.name}</h2>
@@ -1190,6 +1315,11 @@ export const CanvasApp: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              )}
+              {model?.transitionIds.includes(node.id) && (
+                <button className='primary' title='See what it uses and makes' onClick={startRun}>
+                  Run
+                </button>
               )}
               <button
                 title='Relate this node to another one'
@@ -1326,6 +1456,7 @@ export const CanvasApp: React.FC = () => {
           title='Add a node'
           onClick={() => {
             setTab('graph')
+            setRun(undefined)
             askNode()
           }}>
           <IconPlus />
