@@ -6529,6 +6529,7 @@ __metadata:
     "@codemirror/view": "npm:6.34.3"
     "@lezer/highlight": "npm:1.2.1"
     "@nodebook/core": "workspace:*"
+    "@nodebook/dom": "workspace:*"
     "@nodebook/react": "workspace:*"
     "@tauri-apps/api": "npm:^2.10.1"
     "@tauri-apps/cli": "npm:^2.10.1"

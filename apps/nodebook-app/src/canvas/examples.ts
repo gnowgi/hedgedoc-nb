@@ -59,6 +59,17 @@ breathes with: gills;
 `
   },
   {
+    name: 'A life cycle that runs: frog',
+    text: `# Hatching [Transition]
+<input> Egg;
+<output> Tadpole;
+
+# Metamorphosis [Transition]
+<input> Tadpole;
+<output> Adult frog;
+`
+  },
+  {
     name: 'One thing, two states: frog',
     text: `# Frog [class]
 <is_a> Animal;
