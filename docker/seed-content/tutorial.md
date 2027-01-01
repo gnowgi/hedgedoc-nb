@@ -8,6 +8,17 @@ tags:
 
 # nodeBook Tutorial
 
+:::success
+### ✏️ New: draw your ideas on the nodeBook canvas
+
+Tap, connect, and nodeBook writes the sentences for you. Works on your phone. No account needed to try.
+**चित्र बनाकर सीखें। फ़ोन पर भी चलता है।**
+
+## [➜ Open the canvas · कैनवस खोलें](/canvas)
+
+[How it works · गाइड](/s/canvas-guide)
+:::
+
 **What is nodeBook?** It turns ordinary notes into living **knowledge graphs**.
 You write concepts in near-plain English — *Controlled Natural Language* (CNL) —
 inside a ` ```nodeBook ` block, and nodeBook draws an interactive graph you can
