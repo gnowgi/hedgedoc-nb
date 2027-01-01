@@ -74,6 +74,10 @@ export class MaximumDocumentLengthExceededError extends ErrorWithContextDetails 
   name = 'MaximumDocumentLengthExceededError';
 }
 
+export class MailDeliveryError extends ErrorWithContextDetails {
+  name = 'MailDeliveryError';
+}
+
 export class FeatureDisabledError extends ErrorWithContextDetails {
   name = 'FeatureDisabledError';
 }

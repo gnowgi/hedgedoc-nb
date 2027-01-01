@@ -25,6 +25,7 @@ import customizationConfig from './config/customization.config';
 import databaseConfig, { getKnexConfig, PostgresDatabaseConfig } from './config/database.config';
 import externalConfig from './config/external-services.config';
 import { Loglevel } from './config/loglevel.enum';
+import mailConfig from './config/mail.config';
 import mediaConfig from './config/media.config';
 import noteConfig from './config/note.config';
 import securityConfig from './config/security.config';
@@ -96,6 +97,7 @@ const routes: Routes = [
       load: [
         appConfig,
         noteConfig,
+        mailConfig,
         mediaConfig,
         cspConfig,
         databaseConfig,

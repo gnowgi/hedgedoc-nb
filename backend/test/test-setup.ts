@@ -26,6 +26,7 @@ import { AuthConfig } from '../src/config/auth.config';
 import { CustomizationConfig } from '../src/config/customization.config';
 import { DatabaseConfig } from '../src/config/database.config';
 import { ExternalServicesConfig } from '../src/config/external-services.config';
+import { MailConfig } from '../src/config/mail.config';
 import { MediaConfig } from '../src/config/media.config';
 import { createDefaultMockAppConfig, registerAppConfig } from '../src/config/mock/app.config.mock';
 import {
@@ -44,6 +45,10 @@ import {
   createDefaultMockExternalServicesConfig,
   registerExternalServiceConfig,
 } from '../src/config/mock/external-services.config.mock';
+import {
+  createDefaultMockMailConfig,
+  registerMailConfig,
+} from '../src/config/mock/mail.config.mock';
 import {
   createDefaultMockMediaConfig,
   registerMediaConfig,
@@ -105,6 +110,7 @@ interface CreateTestSetupParameters {
   customizationConfigMock?: CustomizationConfig;
   databaseConfigMock?: DatabaseConfig;
   externalServicesConfigMock?: ExternalServicesConfig;
+  mailConfigMock?: MailConfig;
   mediaConfigMock?: MediaConfig;
   noteConfigMock?: NoteConfig;
   securityConfigMock?: SecurityConfig;
@@ -286,6 +292,7 @@ export class TestSetupBuilder {
             registerExternalServiceConfig(
               mocks?.externalServicesConfigMock ?? createDefaultMockExternalServicesConfig(),
             ),
+            registerMailConfig(mocks?.mailConfigMock ?? createDefaultMockMailConfig()),
             registerMediaConfig(mocks?.mediaConfigMock ?? createDefaultMockMediaConfig()),
             registerNoteConfig(mocks?.noteConfigMock ?? createDefaultMockNoteConfig()),
             registerSecurityConfig(mocks?.securityConfigMock ?? createDefaultMockSecurityConfig()),

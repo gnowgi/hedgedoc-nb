@@ -21,6 +21,9 @@ import { RealtimeNoteStore } from './realtime-note-store';
 
 @Injectable()
 export class RealtimeNoteService implements BeforeApplicationShutdown {
+  /** Revisions that are currently being written to the database */
+  private readonly pendingSaves = new Set<Promise<void>>();
+
   constructor(
     private revisionsService: RevisionsService,
     private readonly logger: ConsoleLoggerService,
@@ -33,10 +36,12 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
 
   /**
    * Cleans up all {@link RealtimeNote} instances before the application is shut down
+   * and waits until their content is stored, because the database connection is closed right after this.
    * This method is called by NestJS when the application is shutting down
    */
-  beforeApplicationShutdown(): void {
+  async beforeApplicationShutdown(): Promise<void> {
     this.realtimeNoteStore.getAllRealtimeNotes().forEach((realtimeNote) => realtimeNote.destroy());
+    await Promise.all(this.pendingSaves);
   }
 
   /**
@@ -47,7 +52,7 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
   public saveRealtimeNote(realtimeNote: RealtimeNote): void {
     const encodedStateUpdate = realtimeNote.getRealtimeDoc().encodeStateAsUpdate();
     const encodedStateUpdateBytes = new Uint8Array(encodedStateUpdate);
-    this.revisionsService
+    const save = this.revisionsService
       .createRevision(
         realtimeNote.getNoteId(),
         realtimeNote.getRealtimeDoc().getCurrentContent(),
@@ -58,7 +63,9 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
       .then(() => {
         realtimeNote.announceMetadataUpdate();
       })
-      .catch((reason) => this.logger.error(reason));
+      .catch((reason) => this.logger.error(reason))
+      .finally(() => this.pendingSaves.delete(save));
+    this.pendingSaves.add(save);
   }
 
   /**

@@ -8,6 +8,7 @@
 import type { PropsWithChildren } from 'react'
 import React, { Fragment, useEffect } from 'react'
 import { Container } from 'react-bootstrap'
+import { EmailReminder } from '../../../components/account-email/email-reminder'
 import { Welcome } from '../../../components/explore-page/welcome'
 import { PinnedNotes } from '../../../components/explore-page/pinned-notes/pinned-notes'
 import { loadPinnedNotes } from '../../../redux/pinned-notes/methods'
@@ -28,6 +29,7 @@ export default function ExploreLayout({ children }: ExploreLayoutProps) {
   return (
     <Fragment>
       <Container>
+        <EmailReminder />
         <Welcome />
       </Container>
       <PinnedNotes />

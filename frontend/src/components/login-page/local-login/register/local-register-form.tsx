@@ -14,6 +14,8 @@ import type { ApiError } from '../../../../api/common/api-error'
 import { doLocalRegister } from '../../../../api/auth/local'
 import { useOnInputChange } from '../../../../hooks/common/use-on-input-change'
 import { UsernameLabelField } from '../../../common/fields/username-label-field'
+import { EmailField } from '../../../common/fields/email-field'
+import { useFrontendConfig } from '../../../common/frontend-config-context/use-frontend-config'
 import { DisplayNameField } from '../../../common/fields/display-name-field'
 import { NewPasswordField } from '../../../common/fields/new-password-field'
 import { PasswordAgainField } from '../../../common/fields/password-again-field'
@@ -30,21 +32,30 @@ export const LocalRegisterForm: NextPage = () => {
 
   const [username, setUsername] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordAgain, setPasswordAgain] = useState('')
   const [error, setError] = useState<ApiError>()
 
+  const mailEnabled = useFrontendConfig().mailEnabled
   const { dispatchUiNotification } = useUiNotifications()
 
   const doRegisterSubmit = useCallback(
     (event: FormEvent) => {
-      doLocalRegister(username, displayName, password)
+      const enteredEmail = email.trim() === '' ? undefined : email.trim()
+      doLocalRegister(username, displayName, password, enteredEmail)
         .then(() => fetchAndSetUser())
-        .then(() => dispatchUiNotification('login.register.success.title', 'login.register.success.message', {}))
+        .then(() =>
+          dispatchUiNotification(
+            'login.register.success.title',
+            enteredEmail ? 'login.register.success.messageWithEmail' : 'login.register.success.message',
+            { contentI18nOptions: { email: enteredEmail } }
+          )
+        )
         .catch((error: ApiError) => setError(error))
       event.preventDefault()
     },
-    [username, displayName, password, dispatchUiNotification]
+    [username, displayName, password, email, dispatchUiNotification]
   )
 
   const ready = useMemo(() => {
@@ -63,6 +74,7 @@ export const LocalRegisterForm: NextPage = () => {
 
   const onUsernameChange = useOnInputChange(setUsername)
   const onDisplayNameChange = useOnInputChange(setDisplayName)
+  const onEmailChange = useOnInputChange(setEmail)
   const onPasswordChange = useOnInputChange(setPassword)
   const onPasswordAgainChange = useOnInputChange(setPasswordAgain)
 
@@ -70,6 +82,14 @@ export const LocalRegisterForm: NextPage = () => {
     <Form onSubmit={doRegisterSubmit} className={'d-flex flex-column gap-3'}>
       <UsernameLabelField onChange={onUsernameChange} value={username} />
       <DisplayNameField onChange={onDisplayNameChange} value={displayName} />
+      {mailEnabled && (
+        <EmailField
+          onChange={onEmailChange}
+          value={email}
+          labelI18nKey='accountEmail.register.label'
+          infoI18nKey='accountEmail.register.info'
+        />
+      )}
       <NewPasswordField onChange={onPasswordChange} value={password} hasError={isWeakPassword} />
       <PasswordAgainField
         password={password}

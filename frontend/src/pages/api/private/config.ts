@@ -22,6 +22,7 @@ const initialConfig: FrontendConfigInterface = {
     logo: '/public/img/demo.png'
   },
   guestAccess: PermissionLevel.WRITE,
+  mailEnabled: false,
   useImageProxy: false,
   specialUrls: {
     privacy: 'https://example.com/privacy',

@@ -9,6 +9,7 @@ import {
   MIN_PASSWORD_LENGTH,
   MIN_USERNAME_LENGTH,
 } from '../../constants/index.js'
+import { EmailAddressSchema } from './email.dto.js'
 
 export const RegisterSchema = z
   .object({
@@ -23,6 +24,9 @@ export const RegisterSchema = z
       .string()
       .min(MIN_PASSWORD_LENGTH)
       .describe('The new password for the local account'),
+    email: EmailAddressSchema.optional().describe(
+      'The email address of the new user, needed to reset a forgotten password',
+    ),
   })
   .describe('DTO to register a local user account')
 

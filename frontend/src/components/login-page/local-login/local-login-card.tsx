@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import Link from 'next/link'
 import React, { useCallback, useMemo } from 'react'
 import { Card } from 'react-bootstrap'
 import { doLocalLogin } from '../../../api/auth/local'
@@ -12,7 +13,7 @@ import { AuthProviderType } from '@hedgedoc/commons'
 import { LocalRegisterCardBody } from './register/local-register-card-body'
 import { UsernamePasswordLogin } from '../username-password-login'
 import { ErrorToI18nKeyMapper } from '../../../api/common/error-to-i18n-key-mapper'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 /**
  * Shows the card that processes local logins and registers.
@@ -48,7 +49,13 @@ export const LocalLoginCard: React.FC = () => {
 
   return (
     <Card>
-      <UsernamePasswordLogin doLogin={performLocalLogin} errorMapping={errorMapping} />
+      <UsernamePasswordLogin doLogin={performLocalLogin} errorMapping={errorMapping}>
+        {frontendConfig.mailEnabled && (
+          <Link href='/forgot-password' className='text-center'>
+            <Trans i18nKey='accountEmail.forgot.title' />
+          </Link>
+        )}
+      </UsernamePasswordLogin>
       {frontendConfig.allowRegister && (
         <>
           <hr className={'m-0'} />

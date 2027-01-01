@@ -5,6 +5,20 @@
 #   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
 ---
 services:
+  # Emails are not really sent in the local setup. Read them at http://localhost:8025
+  backend:
+    environment:
+      HD_MAIL_HOST: mailcatcher
+      HD_MAIL_PORT: "1025"
+      HD_MAIL_ENCRYPTION: none
+      HD_MAIL_FROM: "nodeBook <nodebook@localhost.test>"
+
+  mailcatcher:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
   proxy:
     ports: !override
       - "3080:3080"

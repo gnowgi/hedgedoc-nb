@@ -13,6 +13,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
   PayloadTooLargeException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { HttpException } from '@nestjs/common/exceptions/http.exception';
@@ -50,6 +51,7 @@ const mapOfHedgeDocErrorsToHttpErrors: Map<string, HttpExceptionConstructor> = n
     'MaximumDocumentLengthExceededError',
     (object): HttpException => new PayloadTooLargeException(object),
   ],
+  ['MailDeliveryError', (object): HttpException => new ServiceUnavailableException(object)],
   ['FeatureDisabledError', (object): HttpException => new ForbiddenException(object)],
 ]);
 

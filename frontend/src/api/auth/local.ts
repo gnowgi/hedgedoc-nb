@@ -31,17 +31,24 @@ export const doLocalLogin = async (username: string, password: string): Promise<
  * @param username The username of the new user.
  * @param displayName The display name of the new user.
  * @param password The password of the new user.
+ * @param email The email address of the new user, if they want to provide one.
  * @throws {RegisterError.PASSWORD_TOO_WEAK} when the backend deems the password too weak.
  * @throws {RegisterError.USERNAME_EXISTING} when there is already an existing user with the same username.
  * @throws {RegisterError.REGISTRATION_DISABLED} when the registration of local users has been disabled on the backend.
  * @throws {Error} when the api request wasn't successful.
  */
-export const doLocalRegister = async (username: string, displayName: string, password: string): Promise<void> => {
+export const doLocalRegister = async (
+  username: string,
+  displayName: string,
+  password: string,
+  email?: string
+): Promise<void> => {
   await new PostApiRequestBuilder<void, RegisterInterface>('auth/local')
     .withJsonBody({
       username,
       displayName,
-      password
+      password,
+      email
     })
     .sendRequest()
 }

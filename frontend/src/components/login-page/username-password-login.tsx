@@ -5,7 +5,7 @@
  */
 import equal from 'fast-deep-equal'
 import { useRouter } from 'next/navigation'
-import React, { type FormEvent, useCallback, useMemo, useRef, useState } from 'react'
+import React, { type FormEvent, type PropsWithChildren, useCallback, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { fetchAndSetUser } from './utils/fetch-and-set-user'
 import { useOnInputChange } from '../../hooks/common/use-on-input-change'
@@ -29,12 +29,14 @@ export interface UsernamePasswordLoginProps {
  * @param providerName The display name of the authentication provider.
  * @param doLogin Function that performs the login with username, password, and optional auth provider identifier.
  * @param errorMapping Function that maps raw errors to user-friendly error messages.
+ * @param children Additional elements that are shown below the login button.
  */
-export const UsernamePasswordLogin: React.FC<UsernamePasswordLoginProps> = ({
+export const UsernamePasswordLogin: React.FC<PropsWithChildren<UsernamePasswordLoginProps>> = ({
   authProviderIdentifier,
   providerName,
   doLogin,
-  errorMapping
+  errorMapping,
+  children
 }) => {
   const { t } = useTranslation()
 
@@ -107,6 +109,7 @@ export const UsernamePasswordLogin: React.FC<UsernamePasswordLoginProps> = ({
           <ActionButton type='submit' variant='primary' loading={loading}>
             <Trans i18nKey='login.signIn' />
           </ActionButton>
+          {children}
         </Form>
       </Card.Body>
     </Card>

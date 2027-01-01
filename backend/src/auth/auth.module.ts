@@ -5,17 +5,19 @@
  */
 import { Module } from '@nestjs/common';
 
+import { MailModule } from '../mail/mail.module';
 import { SessionModule } from '../sessions/session.module';
 import { UsersModule } from '../users/users.module';
 import { IdentityService } from './identity.service';
 import { LdapService } from './ldap/ldap.service';
+import { AccountEmailService } from './local/account-email.service';
 import { LocalService } from './local/local.service';
 import { OidcService } from './oidc/oidc.service';
 
 @Module({
-  imports: [UsersModule, SessionModule],
+  imports: [UsersModule, SessionModule, MailModule],
   controllers: [],
-  providers: [IdentityService, LdapService, LocalService, OidcService],
-  exports: [IdentityService, LdapService, LocalService, OidcService],
+  providers: [AccountEmailService, IdentityService, LdapService, LocalService, OidcService],
+  exports: [AccountEmailService, IdentityService, LdapService, LocalService, OidcService],
 })
 export class AuthModule {}
