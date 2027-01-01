@@ -1,6 +1,6 @@
 ## Welcome to nodeBook
 
-A collaborative knowledge graph and smart notes platform built on [HedgeDoc](https://hedgedoc.org).
+A collaborative knowledge graph and smart notes platform.
 
 **[nodeBook & Ledger Documentation](/n/nodeBook)** -- Knowledge graphs, personal accounting, and more
 

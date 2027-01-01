@@ -36,6 +36,8 @@ export const VegaLiteChart: React.FC<CodeProps> = ({ code }) => {
       return
     }
     const spec = JSON.parse(code) as VisualizationSpec
+    // vega-embed shrinks the container to its content. A chart that takes its width from the container would be 0px wide.
+    container.style.width = 'width' in spec && spec.width === 'container' ? '100%' : ''
     await vegaEmbed(container, spec, {
       actions: {
         export: true,

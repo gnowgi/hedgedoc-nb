@@ -3,11 +3,8 @@
 # then inserts seed user + notes directly via psql.
 set -e
 
-# postgres:15-alpine doesn't include curl; needed for health check
-apk add --no-cache curl > /dev/null 2>&1
-
 echo "[seed] Waiting for backend to be ready (ensures DB migrations have run)..."
-until curl -sf -o /dev/null "http://backend:3000/api/v2/monitoring/health"; do
+until wget -q -O /dev/null "http://backend:3000/api/v2/monitoring/health"; do
   sleep 2
 done
 echo "[seed] Backend is ready."

@@ -1,19 +1,25 @@
 ---
-title: HedgeDoc Features Demo
-description: A showcase of HedgeDoc's markdown and embedding features
+title: nodeBook Features Demo
+description: What you can write on a nodeBook page - text, knowledge graphs, math, diagrams, charts and more
 tags:
   - demo
   - features
-  - hedgedoc
+  - nodebook
 ---
 
-# HedgeDoc Features Demo
+# nodeBook Features Demo
 
-Welcome to **HedgeDoc** — a real-time collaborative markdown editor. This note showcases the features available in this instance, including the [nodeBook and Ledger extensions](/n/nodeBook).
+Welcome to **nodeBook**. It is a standard Markdown editor: you write plain text with a few simple marks for headings, lists, links and tables. In addition, it supports several other types of media, such as knowledge graphs, math, diagrams, charts, music and videos.
+
+**Share and work together:** share the address of a page, and several people can edit it at the same time. Everyone sees the changes immediately.
+
+To see how an example is written, open this page in the [editor](/n/features): the text is on one side and the result on the other.
 
 [TOC]
 
-## Text Formatting
+## Basic Markdown
+
+### Text Formatting
 
 You can write **bold**, *italic*, ~~strikethrough~~, and `inline code`.
 
@@ -34,32 +40,32 @@ This is a warning admonition.
 This is a success admonition.
 :::
 
-## Lists
+### Lists
 
-### Unordered
+#### Unordered
 - First item
 - Second item
   - Nested item
   - Another nested item
 - Third item
 
-### Ordered
+#### Ordered
 1. Step one
 2. Step two
 3. Step three
 
-### Task Lists
+#### Task Lists
 - [x] Learn markdown basics
-- [x] Try HedgeDoc
-- [ ] Explore the [nodeBook and Ledger extensions](/n/nodeBook)
+- [x] Open nodeBook
+- [ ] Draw my first graph
 - [ ] Collaborate with others
 
-## Links & References
+### Links
 
-- [nodeBook — Knowledge Graphs & Ledger](/n/nodeBook) — interactive CNL graphs and personal accounting
-- [HedgeDoc Documentation](https://docs.hedgedoc.org)
+- [Tutorial](/n/tutorial) — a link to another page
+- [Wikipedia](https://www.wikipedia.org) — a link to another website
 
-## Tables
+### Tables
 
 | Element | Symbol | Atomic Number | State |
 |---------|--------|:-------------:|------:|
@@ -69,7 +75,112 @@ This is a success admonition.
 | Carbon | C | 6 | Solid |
 | Oxygen | O | 8 | Gas |
 
-## Math (KaTeX)
+### Images
+
+You can drag and drop images directly into the editor, or use standard markdown image syntax.
+
+## nodeBook
+
+Write short sentences in a ` ```nodeBook ` block, and nodeBook draws the graph. Start with the [Tutorial](/n/tutorial), or see [nodeBook & Ledger](/n/nodeBook) for everything it can do.
+
+### Concept Map
+
+A line that starts with `#` names a concept. The lines below it say how it is related to others.
+
+```nodeBook
+# Cow [Animal]
+legs: 4;
+<eats> Grass;
+<gives> Milk;
+
+# Grass [Plant]
+<needs> Sunlight;
+```
+
+### Mind Map
+
+One relation for the whole map, and a simple list below it.
+
+```nodeBook
+# Cell <consists of>
+- Nucleus
+  - Chromosomes
+  - Nucleolus
+- Cytoplasm
+  - Ribosomes
+  - Golgi Complex
+- Plasma membrane
+```
+
+### Process
+
+A `[Transition]` changes some things into others. Click the green bar to run it. Learn more in the lesson on [transitions](/n/tutorial-12-transitions).
+
+```nodeBook
+# Photosynthesis [Transition]
+<has prior_state> Water;
+<has prior_state> Carbon dioxide;
+<has post_state> Glucose;
+<has post_state> Oxygen;
+```
+
+### Things That Change
+
+A `##` line describes another form of the same thing. Click the frog to switch between the forms. Learn more in the lesson on [morphs](/n/tutorial-10-morphs).
+
+```nodeBook
+# Frog [class]
+habitat: land;
+<eats> Insects;
+
+## tadpole
+habitat: water;
+<eats> Algae;
+```
+
+### Asking Questions
+
+nodeBook can find answers that follow from what you wrote. Learn more in the lesson on [queries](/n/tutorial-9-queries).
+
+```nodeBook
+# Animal [class]
+
+# Mammal [class]
+<is_a> Animal;
+
+# Dog [class]
+<is_a> Mammal;
+
+# Fido [individual]
+<instance_of> Dog;
+
+who <is_a> Animal;
+```
+
+### Drawing Instead of Typing
+
+On the [nodeBook canvas](/canvas) you draw the graph, and nodeBook writes the sentences for you. See the [guide to the canvas](/n/canvas-guide).
+
+## Ledger
+
+Keep simple accounts in a ` ```ledger ` block. The totals and charts are worked out for you. Learn more in the lesson on [accounting](/n/tutorial-17-accounting).
+
+```ledger
+@account Wallet 100.00
+
+| Date | Description | Amount | Account | Tags |
+|------|-------------|--------|---------|------|
+| 2024-01-15 | Lunch    | -12.50 | Wallet | #food      |
+| 2024-01-15 | Coffee   |  -4.00 | Wallet | #food      |
+| 2024-01-16 | Bus Pass | -25.00 | Wallet | #transport |
+
+---
+balance
+summary #food #transport
+chart pie categories
+```
+
+## Math
 
 You can render *LaTeX* mathematical expressions using **KaTeX**.
 
@@ -95,44 +206,17 @@ $$
 
 > More information about **LaTeX** mathematical expressions [here](https://katex.org/docs/supported).
 
-## Code Highlighting
+## Diagrams and Charts
 
-```javascript
-function greet(name) {
-  return `Hello, ${name}! Welcome to HedgeDoc.`;
-}
-
-console.log(greet('World'));
-```
-
-```python
-def fibonacci(n):
-    a, b = 0, 1
-    for _ in range(n):
-        yield a
-        a, b = b, a + b
-
-print(list(fibonacci(10)))
-```
-
-```bash
-# Deploy with Docker
-docker compose up -d
-curl -s https://localhost/api/health
-```
-
-## Mermaid Diagrams
+### Mermaid
 
 ```mermaid
 graph LR
-    A[Markdown] -->|markdown-it| B[HTML]
-    B -->|replacers| C[React Components]
-    C --> D[Rendered Note]
-    C --> E[Code Fence Extensions]
-    E --> F[Mermaid]
-    E --> G[nodeBook]
-    E --> H[Ledger]
-    E --> I[Vega-Lite]
+    A[Seed] --> B[Seedling]
+    B --> C[Plant]
+    C --> D[Flower]
+    D --> E[Fruit]
+    E --> A
 ```
 
 ```mermaid
@@ -146,34 +230,20 @@ sequenceDiagram
     Editor-->>User: Render preview
 ```
 
-## PlantUML
+### Flowchart
 
-```plantuml
-@startuml
-participant Alice
-participant "The **Famous** Bob" as Bob
+```flow
+st=>start: Start
+op=>operation: Your Operation
+cond=>condition: Yes or No?
+e=>end
 
-Alice -> Bob : hello --there--
-... Some ~~long delay~~ ...
-Bob -> Alice : ok
-note left
-  This is **bold**
-  This is //italics//
-  This is ""monospaced""
-  This is --stroked--
-  This is __underlined__
-  This is ~~waved~~
-end note
-
-Alice -> Bob : A //well formatted// message
-note right of Alice
- This is displayed
- __left of__ Alice.
-end note
-@enduml
+st->op->cond
+cond(yes)->e
+cond(no)->op
 ```
 
-## Vega-Lite Charts
+### Charts (Vega-Lite)
 
 ```vega-lite
 {
@@ -199,20 +269,7 @@ end note
 }
 ```
 
-## Flowchart.js
-
-```flow
-st=>start: Start
-op=>operation: Your Operation
-cond=>condition: Yes or No?
-e=>end
-
-st->op->cond
-cond(yes)->e
-cond(no)->op
-```
-
-## ABC Music Notation
+## Music
 
 ```abc
 X:1
@@ -224,71 +281,48 @@ K:G
 GABc dedB|dedB dedB|c2ec B2dB|A2A2 G4:|
 ```
 
-## Embedding
+## Videos and Other Websites
+
+Put the address of a video on its own line to show it on the page.
 
 ### YouTube
+
 https://www.youtube.com/watch?v=YE7VzlLtp-4
 
 ### Vimeo
+
 https://vimeo.com/23237102
 
 ### Gist
+
 https://gist.github.com/schacon/1
 
-## nodeBook & Ledger Extensions
+## Program Code
 
-This instance of HedgeDoc includes two additional code fence extensions:
+```javascript
+function greet(name) {
+  return `Hello, ${name}! Welcome to nodeBook.`;
+}
 
-| Extension | Code Fence | Purpose |
-|-----------|-----------|---------|
-| **nodeBook** | ` ```nodeBook ` | Knowledge graphs using Controlled Natural Language |
-| **Ledger** | ` ```ledger ` | Personal accounting with auto-computed reports and charts |
-
-See the full documentation and live examples at [/n/nodeBook](/n/nodeBook).
-
-### Quick nodeBook Example
-
-```nodeBook
-# HedgeDoc [Software]
-<is a> Collaborative Editor;
-<supports> Markdown;
-<supports> Code Fence Extensions;
-
-# Markdown [Format]
-<renders as> HTML;
-
-# Code Fence Extensions [Feature]
-<includes> Mermaid;
-<includes> Vega-Lite;
-<includes> nodeBook;
-<includes> Ledger;
+console.log(greet('World'));
 ```
 
-### Quick Ledger Example
+```python
+def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        yield a
+        a, b = b, a + b
 
-```ledger
-@account Wallet 100.00
-
-| Date | Description | Amount | Account | Tags |
-|------|-------------|--------|---------|------|
-| 2024-01-15 | Lunch    | -12.50 | Wallet | #food      |
-| 2024-01-15 | Coffee   |  -4.00 | Wallet | #food      |
-| 2024-01-16 | Bus Pass | -25.00 | Wallet | #transport |
-
----
-balance
-summary #food #transport
-chart pie categories
+print(list(fibonacci(10)))
 ```
 
-## Images
-
-You can drag and drop images directly into the editor, or use standard markdown image syntax.
-
-## Real-time Collaboration
-
-HedgeDoc supports real-time collaborative editing. Share the URL of any note and edit together with others simultaneously. Changes sync instantly via WebSocket.
+```bash
+# Deploy with Docker
+docker compose up -d
+curl -s https://localhost/api/health
+```
 
 ---
 
-*This is a demo note. Edit it freely or [create your own notes](/new)!*
+*[Create your own page](/new) and try it!*
