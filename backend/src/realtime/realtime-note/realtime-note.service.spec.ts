@@ -311,13 +311,39 @@ describe('RealtimeNoteService', () => {
     );
   });
 
-  it('destroys every realtime note on application shutdown', () => {
+  it('destroys every realtime note on application shutdown', async () => {
     jest.spyOn(realtimeNoteStore, 'getAllRealtimeNotes').mockReturnValue([realtimeNote]);
 
     const destroySpy = jest.spyOn(realtimeNote, 'destroy');
 
-    realtimeNoteService.beforeApplicationShutdown();
+    await realtimeNoteService.beforeApplicationShutdown();
 
     expect(destroySpy).toHaveBeenCalled();
+  });
+
+  it('waits on application shutdown until the content is stored', async () => {
+    mockGetLatestRevision(true);
+    jest.spyOn(realtimeNoteStore, 'find').mockImplementation(() => undefined);
+    jest.spyOn(realtimeNoteStore, 'create').mockImplementation(() => realtimeNote);
+    jest.spyOn(realtimeNoteStore, 'getAllRealtimeNotes').mockReturnValue([realtimeNote]);
+    await realtimeNoteService.getOrCreateRealtimeNote(mockedNoteId);
+
+    let finishSaving = () => {};
+    jest
+      .spyOn(revisionsService, 'createRevision')
+      .mockReturnValue(new Promise<void>((resolve) => (finishSaving = resolve)));
+    let isShutDown = false;
+    const shutdown = realtimeNoteService
+      .beforeApplicationShutdown()
+      .then(() => (isShutDown = true));
+
+    for (let tick = 0; tick < 10; tick++) {
+      await Promise.resolve();
+    }
+    expect(isShutDown).toBe(false);
+
+    finishSaving();
+    await shutdown;
+    expect(isShutDown).toBe(true);
   });
 });
