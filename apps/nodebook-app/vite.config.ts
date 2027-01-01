@@ -61,6 +61,12 @@ export default defineConfig({
     include: ['react', 'react-dom']
   },
   build: {
-    target: ['es2022', 'firefox115', 'safari16']
+    target: ['es2022', 'firefox115', 'safari16'],
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        canvas: path.resolve(__dirname, 'canvas.html')
+      }
+    }
   }
 })
