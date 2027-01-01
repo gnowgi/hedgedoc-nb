@@ -66,7 +66,7 @@ function findInsertPosition(
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     const trimmed = line.trimStart()
-    if (trimmed.startsWith('```nodeBook-analyze')) {
+    if (trimmed.toLowerCase().startsWith('```nodebook-analyze')) {
       inAnalyze = true
     } else if (inAnalyze && trimmed === '```') {
       lastAnalyzeEnd = charOffset + line.length
@@ -90,7 +90,7 @@ function findInsertPosition(
     const line = lines[i]
     const trimmed = line.trimStart()
     if (charOffset >= lastAnalyzeEnd) {
-      if (!inNodeBook && trimmed.startsWith('```nodeBook') && !trimmed.startsWith('```nodeBook-')) {
+      if (!inNodeBook && /^```nodebook(?!-)/i.test(trimmed)) {
         inNodeBook = true
       } else if (inNodeBook && trimmed === '```') {
         nextNodeBookFenceEnd = charOffset

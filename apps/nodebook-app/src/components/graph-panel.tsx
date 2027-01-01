@@ -40,10 +40,10 @@ function segmentMarkdown(source: string): Segment[] {
   }
 
   for (const token of tokens) {
-    if (token.type === 'fence' && token.info.trim() === 'nodeBook') {
+    if (token.type === 'fence' && token.info.trim().toLowerCase() === 'nodebook') {
       flushProse()
       segments.push({ type: 'nodeBook', code: token.content })
-    } else if (token.type === 'fence' && token.info.trim() === 'nodeBook-schema') {
+    } else if (token.type === 'fence' && token.info.trim().toLowerCase() === 'nodebook-schema') {
       flushProse()
       segments.push({ type: 'nodeBook-schema', code: token.content })
       schemaResults.push(parseSchemaBlock(token.content))

@@ -35,7 +35,7 @@ export class NodeBookMarkdownExtension extends CodeBlockMarkdownRendererExtensio
         for (const token of state.tokens) {
           if (token.type !== 'fence') continue
           const { language } = parseCodeBlockParameters(token.info)
-          if (language !== 'nodeBook-schema') continue
+          if (language?.toLowerCase() !== 'nodebook-schema') continue
           results.push(parseSchemaBlock(token.content))
         }
 

@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { computeNodeBookScore } from '@nodebook/core'
+import { computeNodeBookScore, computeNodeBookStatsFromMarkdown } from '@nodebook/core'
 import type { NodeBookStats } from '@nodebook/core'
 
 function makeStats(overrides: Partial<NodeBookStats> = {}): NodeBookStats {
@@ -244,5 +244,16 @@ describe('computeNodeBookScore', () => {
       const score = computeNodeBookScore(makeStats({ nodeCount: 0, typedNodeCount: 0 }))
       expect(getCategory(score, 'typing')!.earned).not.toBeNaN()
     })
+  })
+})
+
+describe('computeNodeBookStatsFromMarkdown', () => {
+  it.each(['nodeBook', 'nodebook', 'NODEBOOK'])('finds blocks written as %s', (name) => {
+    const result = computeNodeBookStatsFromMarkdown('```' + name + '\n# Whale [class]\n<is_a> Mammal;\n```')
+    expect(result.hasNodeBookBlocks).toBe(true)
+    expect(result.stats.blockCount).toBe(1)
+  })
+  it('does not count schema blocks as graphs', () => {
+    expect(computeNodeBookStatsFromMarkdown('```nodebook-schema\nnodeType: A, B\n```').hasNodeBookBlocks).toBe(false)
   })
 })

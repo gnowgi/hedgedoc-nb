@@ -23,6 +23,7 @@ import { SubscriptButton } from './buttons/subscript-button'
 import { SuperscriptButton } from './buttons/superscript-button'
 import { UnderlineButton } from './buttons/underline-button'
 import { UnorderedListButton } from './buttons/unordered-list-button'
+import { NodeBookMenuButton } from './nodebook-menu/nodebook-menu-button'
 import { TablePickerButton } from './table-picker/table-picker-button'
 import styles from './tool-bar.module.scss'
 import { UploadImageButton } from './upload-image-button/upload-image-button'
@@ -43,6 +44,7 @@ export const ToolBar: React.FC = () => {
 
   return (
     <ButtonToolbar className={concatCssClasses(styles.toolbar, 'my-1')}>
+      <NodeBookMenuButton />
       <ButtonGroup className={'mx-1 flex-wrap'}>
         <BoldButton />
         <ItalicButton />

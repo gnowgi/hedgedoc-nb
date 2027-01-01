@@ -31,13 +31,16 @@ export class CodeBlockComponentReplacer extends ComponentReplacer {
 
   /**
    * Extracts the text content if the given {@link Element} is a code block with a specific language.
+   * The case of the language name is ignored.
    *
    * @param element The {@link Element} to check.
    * @param language The language that code block should be assigned to.
    * @return The text content or undefined if the element isn't a code block or has the wrong language attribute.
    */
   public static extractTextFromCodeNode(element: Element, language: string): string | undefined {
-    return element.name === 'code' && element.attribs['data-highlight-language'] === language && element.children[0]
+    return element.name === 'code' &&
+      element.attribs['data-highlight-language']?.toLowerCase() === language.toLowerCase() &&
+      element.children[0]
       ? ComponentReplacer.extractTextChildContent(element)
       : undefined
   }

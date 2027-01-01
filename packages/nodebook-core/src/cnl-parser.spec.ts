@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { getOperationsFromCnl } from '@nodebook/core'
+import { getOperationsFromCnl, operationsToGraph } from '@nodebook/core'
 import type { CnlOperation } from '@nodebook/core'
 
 /** Extract all addQuery operations from a parse result. */
@@ -922,4 +922,14 @@ describe('Unicode node names', () => {
     expect(nodeIds('# TCP/IP\n# TCP\n# Humans\n# human')).toEqual(['tcpip', 'tcp', 'human'])
     expect(nodeIds('# पानी/जल')).toEqual(['पानीजल'])
   })
+})
+
+describe('headings without a space after the hash', () => {
+  const strip = (cnl: string) => operationsToGraph(getOperationsFromCnl(cnl))
+  it.each([
+    ['nodes', '#Cow [class]\n<eats> Grass;\n#गाय', '# Cow [class]\n<eats> Grass;\n# गाय'],
+    ['morphs', '#Frog\nlegs: 4;\n##tadpole\nlegs: 0;', '# Frog\nlegs: 4;\n## tadpole\nlegs: 0;'],
+    ['mind maps', '#Matter <has>\n- Living\n  - Plant', '# Matter <has>\n- Living\n  - Plant']
+  ])('reads %s', (_, compact, spaced) => expect(strip(compact)).toEqual(strip(spaced)))
+  it('ignores deeper headings as before', () => expect(strip('###Cow').nodes).toEqual([]))
 })

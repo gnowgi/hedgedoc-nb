@@ -60,6 +60,7 @@ Nodes are declared with `#` headings. Each `#` line creates one node.
   - Any other value (e.g. `*no*`, `*most*`) renders in brackets: `[no]`, `[most]`
 - A node with both quantifier and adjective: `# *all* **large** Mammals [class]`
 - Node names are case-insensitive and automatically singularized for identity purposes. `Humans`, `humans`, and `Human` all refer to the same node.
+- The space after `#` is recommended but not required: `#Cow` is the same as `# Cow`.
 - Only `#` (single hash) creates nodes. `##` is reserved for morphs (see section 4).
 
 ### Examples

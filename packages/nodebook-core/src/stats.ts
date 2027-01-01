@@ -108,10 +108,10 @@ export function computeNodeBookScore(stats: NodeBookStats): NodeBookScore {
 }
 
 /** Regex to extract ```nodeBook blocks (but not ```nodeBook-schema). */
-const NODEBOOK_BLOCK_REGEX = /```nodeBook(?!-schema)\b[^\n]*\n([\s\S]*?)```/g
+const NODEBOOK_BLOCK_REGEX = /```nodeBook(?!-schema)\b[^\n]*\n([\s\S]*?)```/gi
 
 /** Regex to detect ```nodeBook-schema blocks. */
-const SCHEMA_BLOCK_REGEX = /```nodeBook-schema\b/g
+const SCHEMA_BLOCK_REGEX = /```nodeBook-schema\b/gi
 
 function isTransitionRoleForStats(role: string): boolean {
   return role === 'Transition' || role === 'Transaction' || role === 'Function'

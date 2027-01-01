@@ -18,7 +18,7 @@ function isInsideNodeBookFence(docText: string, pos: number): boolean {
 
   while ((match = fencePattern.exec(textBefore)) !== null) {
     const lang = match[1]
-    if (!insideNodeBook && lang === 'nodeBook') {
+    if (!insideNodeBook && lang.toLowerCase() === 'nodebook') {
       insideNodeBook = true
     } else if (insideNodeBook && lang === '') {
       // Closing fence (bare ```)
