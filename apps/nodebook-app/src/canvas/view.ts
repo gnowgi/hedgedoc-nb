@@ -26,6 +26,8 @@ export interface View {
   edges: CnlEdge[]
   attributes: CnlAttribute[]
   inferred: InferredEdge[]
+  /** The chosen state of the nodes that aren't drawn in their usual state */
+  states: Record<string, string>
 }
 
 export function buildView(text: string, states: Record<string, string>): View {
@@ -59,7 +61,15 @@ export function buildView(text: string, states: Record<string, string>): View {
     (n) =>
       linked.has(n.id) || !linkedElsewhere.has(n.id) || getLinesOfNode(text, n.id).own.length > 0
   )
-  return { nodes, edges, attributes, inferred }
+  const shownStates = Object.fromEntries(
+    graph.nodes.flatMap((n) =>
+      n.morphs
+        .slice(1)
+        .filter((m) => active.has(m.morph_id))
+        .map((m) => [n.id, m.name])
+    )
+  )
+  return { nodes, edges, attributes, inferred, states: shownStates }
 }
 
 export function stateNameOf(
@@ -100,7 +110,24 @@ export const valueText = (a: CnlAttribute): string =>
     .filter(Boolean)
     .join(' ')
 
-export const readable = (relation: string): string => relation.replace(/_/g, ' ')
+/** What goes into a process and what comes out of it */
+export const INPUT = 'has prior_state'
+export const OUTPUT = 'has post_state'
+
+export const readable = (relation: string): string =>
+  relation === INPUT ? 'goes in' : relation === OUTPUT ? 'comes out' : relation.replace(/_/g, ' ')
+
+/** A relation as a sentence. The thing that goes into a process comes first. */
+export const sentenceParts = (e: {
+  source_id: string
+  target_id: string
+  name: string
+}): [string, string, string] =>
+  e.name === INPUT
+    ? [e.target_id, 'goes into', e.source_id]
+    : e.name === OUTPUT
+      ? [e.target_id, 'comes out of', e.source_id]
+      : [e.source_id, readable(e.name), e.target_id]
 
 /** The stated links that a conclusion rests on, as sentences */
 export function reasonsFor(view: View, edge: InferredEdge): string[] {

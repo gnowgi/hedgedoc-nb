@@ -25,6 +25,9 @@ RUN --mount=type=cache,sharing=locked,uid=1000,gid=1000,target=/tmp/.yarn \
 
 RUN yarn build --filter=@hedgedoc/frontend --no-cache --no-daemon
 
+# The canvas is a separate app that is served at /canvas
+RUN yarn workspace @nodebook/app build:canvas --outDir ../../frontend/dist/frontend/public/canvas --emptyOutDir
+
 # RUNNER
 FROM base
 ENV NODE_ENV=production

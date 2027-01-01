@@ -80,7 +80,7 @@ select {
 .app {
   height: 100%;
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 32%);
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 32%);
 
   &.without-text {
     grid-template-columns: minmax(0, 1fr) 0;
@@ -116,6 +116,48 @@ header {
   }
 }
 
+.warning-place {
+  grid-column: 1 / -1;
+}
+
+.warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 10px 14px;
+  background: #ffe9a8;
+  border-bottom: 2px solid #c98a12;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  text-decoration: none;
+
+  &.primary {
+    color: #fff;
+    background: var(--accent);
+  }
+}
+
+header > a {
+  padding: 4px 6px;
+  color: var(--accent);
+}
+
+.plain {
+  background: none;
+  border-color: transparent;
+}
+
 main {
   position: relative;
   overflow: hidden;
@@ -137,6 +179,14 @@ main {
   font-size: 20px;
   color: var(--quiet);
   pointer-events: none;
+  align-content: center;
+  gap: 16px;
+
+  .row {
+    justify-content: center;
+    font-size: 16px;
+    pointer-events: auto;
+  }
 }
 
 .thread {
@@ -313,18 +363,202 @@ aside {
   border-top: 1px solid var(--line);
 }
 
+.icon {
+  display: grid;
+  place-items: center;
+  padding: 4px 9px;
+}
+
+.narrow {
+  display: none !important;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  width: max-content;
+  min-width: 210px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 76px);
+  overflow: auto;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgb(20 40 35 / 18%);
+
+  h3 {
+    padding: 8px 10px 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+
+  button {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    border-color: transparent;
+    text-align: left;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: #edf4f1;
+    }
+  }
+}
+
 @media (max-width: 760px) {
+  .wide {
+    display: none !important;
+  }
+
+  .narrow {
+    display: revert !important;
+  }
+
+  button,
+  select,
+  .button {
+    min-height: 44px;
+  }
+
+  input[type='text'],
+  .cm-editor {
+    // Smaller text makes phones zoom in when a field is chosen
+    font-size: 16px !important;
+  }
+
   .app,
   .app.without-text {
-    grid-template: auto minmax(0, 1fr) minmax(0, 34%) / minmax(0, 1fr);
+    height: 100dvh;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .app.without-text {
-    grid-template-rows: auto minmax(0, 1fr) 0;
+  header {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px 6px 4px 14px;
+
+    h1 {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .space {
+      display: none;
+    }
+
+    .icon,
+    .menu > button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      padding: 0;
+      font-size: 19px;
+      border-color: transparent;
+    }
   }
 
-  aside {
-    border-left: 0;
+  // Both keep their size, so that the graph is ready when it is shown again
+  main,
+  .app aside {
+    grid-area: 3 / 1;
+    border: 0;
+  }
+
+  .tab-graph aside,
+  .app.without-text.tab-graph aside {
+    visibility: hidden;
+  }
+
+  .app.without-text.tab-text aside {
+    visibility: visible;
+  }
+
+  .tab-text main {
+    visibility: hidden;
+  }
+
+  nav.narrow {
+    display: flex !important;
+    background: var(--panel);
     border-top: 1px solid var(--line);
+
+    button {
+      flex: 1;
+      min-height: 48px;
+      border: 0;
+      border-radius: 0;
+      border-top: 3px solid transparent;
+      color: var(--quiet);
+
+      &[aria-pressed='true'] {
+        color: var(--accent);
+        border-top-color: var(--accent);
+        font-weight: 600;
+      }
+    }
+
+    .add {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 64px;
+      margin: 5px 0;
+      border: 0;
+      border-radius: 24px;
+      font-size: 22px;
+      color: #fff;
+    }
+  }
+
+  .handle {
+    width: 44px;
+    height: 44px;
+  }
+
+  // At the top, where the keyboard can't cover it
+  .form {
+    top: 8px !important;
+    left: 8px !important;
+    width: calc(100% - 16px);
+    z-index: 2;
+  }
+
+  .card {
+    inset: auto 0 0;
+    max-width: none;
+    z-index: 2;
+    border-width: 1px 0 0;
+    padding: 10px 12px;
+
+    .row {
+      gap: 6px;
+    }
+
+    button,
+    select {
+      min-height: 40px;
+      padding: 4px 10px;
+      font-size: 14px;
+    }
+
+    border-radius: 14px 14px 0 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .drawing {
+    touch-action: none;
   }
 }

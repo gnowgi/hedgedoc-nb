@@ -12,23 +12,41 @@ import { autocompletion } from '@codemirror/autocomplete'
 import CodeMirror from '@uiw/react-codemirror'
 import type { Core, NodeSingular } from 'cytoscape'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowClockwise as IconRedo,
+  ArrowCounterclockwise as IconUndo,
+  PlusLg as IconPlus,
+  ThreeDotsVertical as IconMore
+} from 'react-bootstrap-icons'
 import { EXAMPLES } from './examples'
 import { Form } from './form'
 import type { FormField } from './form'
-import { createGraph, savePicture, showView } from './graph'
+import { createGraph, savePicture, showView, uncover } from './graph'
 import type { Point } from './layout'
 import { lineMarks, setMarks } from './line-marks'
+import { Menu } from './menu'
+import { download, fileNameFor, findPages, writePage } from './page'
+import type { Page } from './page'
+import { GUIDE, LOGIN, SITE, useSession } from './session'
+import type { MenuGroup } from './menu'
+import { codeBlock, newPageAddress, pageContent } from './share'
 import {
   attributeRef,
   buildView,
+  INPUT,
+  OUTPUT,
   readable,
   reasonsFor,
   relationRef,
+  sentenceParts,
   stateNameOf,
   valueText
 } from './view'
 
 const STORAGE_KEY = 'nodebook-canvas-prototype'
+
+const PAGE_KEY = 'nodebook-canvas-page'
+const SAVED_KEY = 'nodebook-canvas-saved'
 
 const MESSAGES: Record<CnlEditFailure, string> = {
   'invalid-name': 'This name can’t be used. Leave out ; < > [ ] ( ) * and numbers at the start.',
@@ -66,6 +84,9 @@ const screenBoxOf = (n: NodeSingular) => {
   }
 }
 
+/** The same limit as in canvas.scss */
+const isSmallScreen = () => window.matchMedia('(max-width: 760px)').matches
+
 const extensions = [
   cnlLanguageDescription.support!,
   autocompletion({ override: buildNodeBookInBlockCompletions(), activateOnTyping: true }),
@@ -73,22 +94,48 @@ const extensions = [
   lineMarks
 ]
 
-const loadText = (): string => {
+const loadItem = (key: string): string | undefined => {
   try {
-    return localStorage.getItem(STORAGE_KEY) ?? ''
+    return localStorage.getItem(key) ?? undefined
   } catch {
-    return ''
+    return undefined
+  }
+}
+const loadText = (): string => loadItem(STORAGE_KEY) ?? ''
+
+const loadPage = (): Page | undefined => {
+  try {
+    return (JSON.parse(localStorage.getItem(PAGE_KEY) ?? 'null') as Page | null) ?? undefined
+  } catch {
+    return undefined
   }
 }
 
+const TYPES: { value: StructuralType; label: string; example: string }[] = [
+  { value: 'class', label: 'a kind of thing', example: 'whale' },
+  { value: 'individual', label: 'one particular thing', example: 'Asha' },
+  { value: 'Transition', label: 'a process', example: 'burning' }
+]
+
 export const CanvasApp: React.FC = () => {
   const [text, setText] = useState(loadText)
+  /** The markdown file that this graph was opened from */
+  const [page, setPage] = useState(loadPage)
+  /** The text that was last saved outside of this browser */
+  const [savedText, setSavedText] = useState(() => loadItem(SAVED_KEY))
+  const [isWarningHidden, setIsWarningHidden] = useState(false)
+  /** A new editor for every opened file, so that undo can't bring the graph of one file into another one */
+  const [editorKey, setEditorKey] = useState(0)
+  const session = useSession()
+  const filePicker = useRef<HTMLInputElement>(null)
   const [states, setStates] = useState<Record<string, string>>({})
   const [chosen, setChosen] = useState<string>()
   const [form, setForm] = useState<OpenForm>()
   const [message, setMessage] = useState<string>()
   const [showConclusions, setShowConclusions] = useState(false)
   const [showText, setShowText] = useState(true)
+  /** Small screens show either the graph or the text */
+  const [tab, setTab] = useState<'graph' | 'text'>('graph')
   const [connectFrom, setConnectFrom] = useState<string>()
   const [anchor, setAnchor] = useState<Anchor>()
   const [thread, setThread] = useState<{ from: Point; to: Point }>()
@@ -123,7 +170,8 @@ export const CanvasApp: React.FC = () => {
     })
   }, [])
 
-  const apply = (edit: CnlEdit, options?: CnlEditOptions, place?: Point): void => {
+  /** @return whether the edit was possible right away */
+  const apply = (edit: CnlEdit, options?: CnlEditOptions, place?: Point): boolean => {
     const current = editor.current?.state.doc.toString() ?? text
     const result = editCnl(current, edit, options)
     setMessage(undefined)
@@ -135,11 +183,13 @@ export const CanvasApp: React.FC = () => {
         edit.type === 'renameNode' ||
         edit.type === 'deleteNode' ||
         edit.type === 'deleteRelation' ||
-        edit.type === 'renameRelation'
+        edit.type === 'renameRelation' ||
+        // The details would cover the new relation
+        (edit.type === 'addRelation' && isSmallScreen())
       ) {
         setChosen(undefined)
       }
-      return
+      return true
     }
     if (result.reason === 'exists' && edit.type === 'renameNode') {
       setForm({
@@ -160,6 +210,7 @@ export const CanvasApp: React.FC = () => {
     } else {
       setMessage(MESSAGES[result.reason])
     }
+    return false
   }
 
   /* ----- forms ----- */
@@ -201,10 +252,10 @@ export const CanvasApp: React.FC = () => {
           name: 'type',
           label: 'This is',
           value: 'class',
-          options: [
-            { value: 'class', label: 'a kind of thing (whale)' },
-            { value: 'individual', label: 'one particular thing (Asha)' }
-          ]
+          options: TYPES.map((type) => ({
+            value: type.value,
+            label: `${type.label} (${type.example})`
+          }))
         }
       ],
       submitLabel: 'Add',
@@ -216,7 +267,75 @@ export const CanvasApp: React.FC = () => {
         )
     })
 
-  const askRelation = (source: string, target: string | undefined, place?: Point, at?: Point) =>
+  const isProcess = (id: string | undefined) =>
+    view.nodes.some((n) => n.id === id && n.role === 'Transition')
+
+  /** What goes into a process and what comes out of it, no matter in which direction the line was drawn */
+  const askPart = (
+    process: string,
+    thing: string | undefined,
+    isInput: boolean,
+    place?: Point,
+    at?: Point
+  ) =>
+    setForm({
+      title: thing ? `${nameOf(thing)} and ${nameOf(process)}` : `A part of ${nameOf(process)}`,
+      at,
+      fields: [
+        ...(thing
+          ? []
+          : [
+              {
+                name: 'target',
+                label: 'What?',
+                placeholder: 'New or existing node',
+                suggestions: view.nodes.map((n) => n.name)
+              }
+            ]),
+        partField(process, isInput ? INPUT : OUTPUT),
+        {
+          name: 'amount',
+          label: 'How many? (1 if it doesn’t matter)',
+          value: '1',
+          when: (v) => v.part !== 'other'
+        },
+        { ...relationField(), when: (v) => v.part === 'other' }
+      ],
+      submitLabel: 'Connect',
+      onSubmit: (v) => {
+        const existing =
+          thing ??
+          view.nodes.find((n) => n.name.toLowerCase() === v.target.trim().toLowerCase())?.id
+        const isOther = v.part === 'other'
+        apply(
+          {
+            type: 'addRelation',
+            source: process,
+            name: isOther ? v.relation : v.part,
+            targetName: existing ?? v.target,
+            weight: isOther ? 1 : Number(v.amount.replace(',', '.')),
+            morph: stateOf(process)
+          },
+          undefined,
+          place
+        )
+      }
+    })
+  const partField = (process: string, value: string): FormField => ({
+    name: 'part',
+    label: `In “${nameOf(process)}” it …`,
+    value: value === INPUT ? 'input' : value === OUTPUT ? 'output' : 'other',
+    options: [
+      { value: 'input', label: 'goes in' },
+      { value: 'output', label: 'comes out' },
+      { value: 'other', label: 'has another relation' }
+    ]
+  })
+
+  const askRelation = (source: string, target: string | undefined, place?: Point, at?: Point) => {
+    if (isProcess(source) && !isProcess(target)) return askPart(source, target, false, place, at)
+    if (target && isProcess(target) && !isProcess(source))
+      return askPart(target, source, true, place, at)
     setForm({
       title: target ? `${nameOf(source)} → ${nameOf(target)}` : `${nameOf(source)} → …`,
       at,
@@ -251,6 +370,37 @@ export const CanvasApp: React.FC = () => {
         )
       }
     })
+  }
+
+  const askState = (id: string) =>
+    setForm({
+      title: `New state of ${nameOf(id)}`,
+      note: 'The same thing can be different at another time or place. What you add to a state is true only in that state.',
+      fields: [
+        { name: 'name', label: 'Name of the state', placeholder: 'young, hot, in winter …' }
+      ],
+      submitLabel: 'Add state',
+      onSubmit: (v) => {
+        if (apply({ type: 'addMorph', node: id, name: v.name })) {
+          setStates({ ...states, [id]: v.name.trim() })
+          setMessage(
+            `You now see ${nameOf(id)} in the state “${v.name.trim()}”. Connect it or add properties.`
+          )
+        }
+      }
+    })
+
+  const removeState = (id: string, name: string) =>
+    setForm({
+      title: `Delete the state “${name}”?`,
+      note: 'Everything that is said about this state is deleted too.',
+      fields: [],
+      submitLabel: 'Delete',
+      danger: true,
+      onSubmit: () => {
+        if (apply({ type: 'deleteMorph', node: id, name })) setStates({ ...states, [id]: '' })
+      }
+    })
 
   const askRenameNode = (id: string, at?: Point) =>
     setForm({
@@ -267,6 +417,27 @@ export const CanvasApp: React.FC = () => {
   const askRenameRelation = (id: string, at?: Point) => {
     const found = view.edges.find((e) => e.id === id)
     if (!found) return
+    if (isProcess(found.source_id) && !isProcess(found.target_id)) {
+      setForm({
+        title: `${nameOf(found.target_id)} and ${nameOf(found.source_id)}`,
+        at,
+        fields: [
+          partField(found.source_id, found.name),
+          {
+            ...relationField([INPUT, OUTPUT].includes(found.name) ? '' : found.name),
+            when: (v) => v.part === 'other'
+          }
+        ],
+        submitLabel: 'Change',
+        onSubmit: (v) =>
+          apply({
+            type: 'renameRelation',
+            relation: relationRef(view, found),
+            name: v.part === 'other' ? v.relation : v.part
+          })
+      })
+      return
+    }
     setForm({
       title: `${nameOf(found.source_id)} → ${nameOf(found.target_id)}`,
       at,
@@ -311,7 +482,7 @@ export const CanvasApp: React.FC = () => {
   const removeNode = (id: string) => {
     const { own, mentions } = getLinesOfNode(text, id)
     const remove = () => apply({ type: 'deleteNode', node: id })
-    if (own.length + mentions.length <= 1) return remove()
+    if (own.length + mentions.length <= 1) return void remove()
     const lines = text.split('\n')
     setForm({
       title: `Delete ${nameOf(id)}?`,
@@ -415,6 +586,13 @@ export const CanvasApp: React.FC = () => {
     }
   }, [placeHandle])
 
+  const card = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (chosen?.startsWith('n:') && !form && cyRef.current && card.current && isSmallScreen()) {
+      uncover(cyRef.current, chosen, card.current.offsetHeight)
+    }
+  }, [chosen, form])
+
   const isTyping = useRef(false)
   useEffect(() => {
     const show = () => {
@@ -464,10 +642,13 @@ export const CanvasApp: React.FC = () => {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, text)
+      if (page) localStorage.setItem(PAGE_KEY, JSON.stringify(page))
+      else localStorage.removeItem(PAGE_KEY)
+      if (savedText !== undefined) localStorage.setItem(SAVED_KEY, savedText)
     } catch {
-      setMessage('This browser doesn’t allow saving. Copy the text before you close the page.')
+      setMessage('This browser doesn’t allow saving. Save a file before you close the page.')
     }
-  }, [text])
+  }, [text, page, savedText])
 
   /* ----- dragging a new link out of the handle ----- */
 
@@ -526,10 +707,10 @@ export const CanvasApp: React.FC = () => {
     onPointerCancel: endDrag
   }
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const onKeyDown = (e: KeyboardEvent) => {
     if (
       e.target instanceof HTMLElement &&
-      e.target.closest('input, select, .cm-editor, dialog, form')
+      e.target.closest('input, select, .cm-editor, form, .menu')
     ) {
       if (e.key === 'Escape') setForm(undefined)
       return
@@ -548,42 +729,281 @@ export const CanvasApp: React.FC = () => {
     }
   }
 
+  // On the window, because a click on the drawing leaves the focus outside of the app
+  const keyHandler = useRef(onKeyDown)
+  keyHandler.current = onKeyDown
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => keyHandler.current(e)
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
   const replaceAll = (next: string) => {
     setChosen(undefined)
     setForm(undefined)
     setStates({})
+    setPage(undefined)
     replaceText({ from: 0, to: editor.current?.state.doc.length ?? 0, insert: next })
   }
 
-  const copyText = async () => {
+  const copyBlock = async (
+    success = 'Copied. Paste it into any markdown page: nodeBook, Discourse, Logseq or Obsidian.'
+  ) => {
     try {
-      await navigator.clipboard.writeText('```nodeBook\n' + text.replace(/\n*$/, '\n') + '```\n')
-      setMessage('Copied. Paste it into a note on nodeBook.')
+      await navigator.clipboard.writeText(codeBlock(text))
+      setMessage(success)
     } catch {
       setMessage('The browser didn’t allow copying. Select the text and copy it from there.')
     }
   }
 
+  const isEmpty = text.trim() === ''
+  const defaultTitle = view.nodes[0]?.name
+
+  const saveFile = () => {
+    const save = (name: string, content: string) => {
+      download(name, new Blob([content], { type: 'text/markdown;charset=utf-8' }))
+      setSavedText(text)
+      setMessage(
+        `Saved as “${name}”. Look in the downloads of this device. You can open it here again.`
+      )
+    }
+    if (page) return save(page.name, writePage(page, text))
+    setTab('graph')
+    setForm({
+      title: 'Save as a file',
+      note: 'A markdown file on this device. You can open it here again.',
+      fields: [{ name: 'title', label: 'Title', value: defaultTitle }],
+      submitLabel: 'Save file',
+      onSubmit: (v) => {
+        setForm(undefined)
+        save(fileNameFor(v.title), pageContent(v.title, text))
+      }
+    })
+  }
+
+  const openPage = (next: Page) => {
+    setForm(undefined)
+    setChosen(undefined)
+    setStates({})
+    setPage(next)
+    setText(next.text)
+    setSavedText(next.text)
+    setEditorKey((key) => key + 1)
+    setTab('graph')
+  }
+
+  const openFile = async (file: File) => {
+    let markdown: string
+    try {
+      markdown = await file.text()
+    } catch {
+      setMessage('This file can’t be read.')
+      return
+    }
+    const pages = findPages(file.name, markdown)
+    if (pages.length === 0) {
+      setMessage(`There is no nodeBook graph in “${file.name}”.`)
+      return
+    }
+    const isAtRisk = !isEmpty && text !== savedText
+    if (pages.length === 1 && !isAtRisk) return openPage(pages[0])
+    const labelOf = (p: Page, i: number) => {
+      const names = buildView(p.text, {})
+        .nodes.slice(0, 3)
+        .map((n) => n.name)
+      return `${i + 1}. ${names.join(', ') || 'empty'}`
+    }
+    setTab('graph')
+    setForm({
+      title: `Open “${file.name}”`,
+      note: isAtRisk
+        ? 'The graph that is on the canvas now isn’t saved. Opening the file replaces it.'
+        : undefined,
+      fields:
+        pages.length > 1
+          ? [
+              {
+                name: 'index',
+                label: 'Which graph?',
+                value: '0',
+                options: pages.map((p, i) => ({ value: String(i), label: labelOf(p, i) }))
+              }
+            ]
+          : [],
+      submitLabel: isAtRisk ? 'Replace my graph' : 'Open',
+      danger: isAtRisk,
+      onSubmit: (v) => openPage(pages[Number(v.index ?? 0)])
+    })
+  }
+
+  const askPage = () => {
+    setTab('graph')
+    setForm({
+      title: 'Save as a new nodeBook page',
+      note:
+        (session.state === 'guest'
+          ? 'You are not logged in. The page will not be in your list of pages, so keep its address, or log in first.\n'
+          : session.state === 'user'
+            ? `The page will belong to ${session.name}.\n`
+            : '') + 'It opens in a new tab. Later changes on this canvas don’t change the page.',
+      fields: page ? [] : [{ name: 'title', label: 'Title of the page', value: defaultTitle }],
+      submitLabel: 'Save page',
+      onSubmit: (v) => {
+        setForm(undefined)
+        setSavedText(text)
+        const address = newPageAddress(
+          SITE,
+          page ? writePage(page, text) : pageContent(v.title, text)
+        )
+        if (address) {
+          window.open(address, '_blank', 'noopener')
+          return
+        }
+        void copyBlock(
+          'This graph is too long to send directly, so it was copied. Paste it into the new page.'
+        )
+        window.open(
+          newPageAddress(SITE, `# ${(v.title ?? page?.name ?? '').trim()}\n\n`),
+          '_blank',
+          'noopener'
+        )
+      }
+    })
+  }
+
+  const arrange = () =>
+    cyRef.current &&
+    void showView(cyRef.current, view, { conclusions: showConclusions, force: true })
+  const picture = (format: 'png' | 'jpg' | 'svg', hint: string) => ({
+    label: `Picture (${format.toUpperCase()})`,
+    hint,
+    disabled: view.nodes.length === 0,
+    onSelect: () => cyRef.current && void savePicture(cyRef.current, format)
+  })
+  const startGroup: MenuGroup = {
+    title: 'Start with',
+    items: [
+      {
+        label: 'An empty canvas',
+        hint: 'Undo brings the old graph back',
+        onSelect: () => replaceAll('')
+      },
+      ...EXAMPLES.map((example) => ({
+        label: example.name,
+        hint: 'Replaces this graph. Undo brings it back',
+        onSelect: () => replaceAll(example.text)
+      }))
+    ]
+  }
+  const saveGroups: MenuGroup[] = [
+    {
+      title: 'File on this device',
+      items: [
+        {
+          label: 'Open file',
+          hint: 'A markdown file (.md) with a nodeBook graph',
+          onSelect: () => filePicker.current?.click()
+        },
+        {
+          label: 'Save as file',
+          hint: 'A markdown file (.md)',
+          disabled: isEmpty,
+          onSelect: saveFile
+        }
+      ]
+    },
+    {
+      title: 'Share',
+      items: [
+        {
+          label: 'Save as nodeBook page',
+          hint: 'Makes a new page with this graph',
+          disabled: isEmpty,
+          onSelect: askPage
+        },
+        {
+          label: 'Copy as code block',
+          hint: 'For a markdown page in nodeBook, Discourse, Logseq or Obsidian',
+          disabled: isEmpty,
+          onSelect: () => void copyBlock()
+        }
+      ]
+    },
+    {
+      title: 'Save a picture',
+      items: [
+        picture('png', 'For documents and slides. Nodes stay where you moved them'),
+        picture('jpg', 'For photo apps and messages. Nodes stay where you moved them'),
+        picture('svg', 'Stays sharp at any size. Nodes stay where you moved them')
+      ]
+    }
+  ]
+  const viewGroup: MenuGroup = {
+    title: 'View',
+    items: [
+      { label: 'Arrange again', hint: 'Spread the nodes out again', onSelect: arrange },
+      {
+        label: `Show conclusions${view.inferred.length > 0 ? ` (${view.inferred.length})` : ''}`,
+        hint: 'What follows from your relations',
+        checked: showConclusions,
+        onSelect: () => setShowConclusions(!showConclusions)
+      }
+    ]
+  }
+
+  const helpGroup: MenuGroup = {
+    title: 'Help',
+    items: [
+      {
+        label: 'Guide to the canvas',
+        hint: 'Opens in a new tab',
+        onSelect: () => void window.open(GUIDE, '_blank', 'noopener')
+      },
+      ...(session.state === 'guest'
+        ? [
+            {
+              label: 'Log in or register',
+              hint: 'Your graph stays here',
+              onSelect: () => window.location.assign(LOGIN)
+            }
+          ]
+        : [])
+    ]
+  }
+  const needsWarning =
+    session.state === 'guest' && !isEmpty && text !== savedText && !isWarningHidden
+
   const properties = node ? view.attributes.filter((a) => a.source_id === node.id) : []
 
   return (
-    <div className={'app' + (showText ? '' : ' without-text')} onKeyDown={onKeyDown}>
+    <div className={`app tab-${tab}${showText ? '' : ' without-text'}`}>
       <header>
-        <h1>nodeBook canvas</h1>
-        <button className='primary' onClick={() => askNode()}>
+        <h1 title={page && `Opened from ${page.name}`}>{page?.name ?? 'nodeBook canvas'}</h1>
+        <button
+          className='primary wide'
+          title='Add a node. You can also double-click an empty place'
+          onClick={() => askNode()}>
           Add node
         </button>
-        <button onClick={() => editor.current && undo(editor.current)}>Undo</button>
-        <button onClick={() => editor.current && redo(editor.current)}>Redo</button>
         <button
-          title='Spread the nodes out again'
-          onClick={() =>
-            cyRef.current &&
-            void showView(cyRef.current, view, { conclusions: showConclusions, force: true })
-          }>
+          className='icon'
+          aria-label='Undo'
+          title='Undo (Ctrl+Z)'
+          onClick={() => editor.current && undo(editor.current)}>
+          <IconUndo />
+        </button>
+        <button
+          className='icon'
+          aria-label='Redo'
+          title='Redo (Ctrl+Y)'
+          onClick={() => editor.current && redo(editor.current)}>
+          <IconRedo />
+        </button>
+        <button className='wide' title='Spread the nodes out again' onClick={arrange}>
           Arrange
         </button>
-        <label>
+        <label className='wide' title='Show what follows from your relations, as dashed lines'>
           <input
             type='checkbox'
             checked={showConclusions}
@@ -592,7 +1012,7 @@ export const CanvasApp: React.FC = () => {
           Conclusions
           {view.inferred.length > 0 && ` (${view.inferred.length})`}
         </label>
-        <label>
+        <label className='wide' title='Show the sentences that the graph is made of'>
           <input
             type='checkbox'
             checked={showText}
@@ -601,45 +1021,81 @@ export const CanvasApp: React.FC = () => {
           Text
         </label>
         <span className='space' />
-        <select
-          aria-label='Open an example'
-          value=''
-          onChange={(e) =>
-            replaceAll(e.target.value === 'empty' ? '' : EXAMPLES[Number(e.target.value)].text)
-          }>
-          <option value='' disabled>
-            Start with …
-          </option>
-          <option value='empty'>An empty canvas</option>
-          {EXAMPLES.map((example, i) => (
-            <option key={example.name} value={i}>
-              {example.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label='Save a picture'
-          value=''
-          disabled={view.nodes.length === 0}
-          onChange={(e) =>
-            cyRef.current &&
-            void savePicture(cyRef.current, e.target.value as 'png' | 'jpg' | 'svg')
-          }>
-          <option value='' disabled>
-            Save picture …
-          </option>
-          <option value='png'>PNG</option>
-          <option value='jpg'>JPG</option>
-          <option value='svg'>SVG</option>
-        </select>
-        <button onClick={() => void copyText()}>Copy text</button>
+        <Menu
+          className='wide'
+          label='Start with'
+          hint='Open an example or an empty canvas'
+          groups={[startGroup]}>
+          Start with
+        </Menu>
+        <Menu
+          className='wide'
+          label='Save and share'
+          hint='Save as a page or a picture, or copy'
+          groups={saveGroups}>
+          Save and share
+        </Menu>
+        <a
+          className='wide'
+          href={GUIDE}
+          target='_blank'
+          rel='noopener'
+          title='How the canvas works'>
+          Guide
+        </a>
+        <input
+          ref={filePicker}
+          type='file'
+          hidden
+          accept='.md,.markdown,.txt,text/markdown,text/plain'
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            // So that the same file can be chosen again
+            e.target.value = ''
+            if (file) void openFile(file)
+          }}
+        />
+        <Menu
+          className='narrow'
+          label='More'
+          hint='More'
+          groups={[...saveGroups, startGroup, viewGroup, helpGroup]}>
+          <IconMore />
+        </Menu>
       </header>
+
+      <div className='warning-place'>
+        {needsWarning && (
+          <div className='warning' role='alert'>
+            <p>
+              <strong>You are not logged in.</strong> This graph is only in this browser, and you
+              may not get it back later.
+            </p>
+            <div className='row'>
+              <a className='button primary' href={LOGIN}>
+                Log in or register
+              </a>
+              <button onClick={saveFile}>Save as file</button>
+              <button className='plain' onClick={() => setIsWarningHidden(true)}>
+                Later
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <main tabIndex={-1}>
         <div className='drawing' ref={host} />
         {view.nodes.length === 0 && !form && (
           <div className='empty'>
-            <p>Double-click anywhere to write your first idea.</p>
+            <p className='wide'>Double-click anywhere to write your first idea.</p>
+            <p className='narrow'>Tap + to write your first idea.</p>
+            <div className='row'>
+              <button onClick={() => replaceAll(EXAMPLES[0].text)}>See an example</button>
+              <a className='button' href={GUIDE} target='_blank' rel='noopener'>
+                How it works
+              </a>
+            </div>
           </div>
         )}
         {thread && (
@@ -673,13 +1129,14 @@ export const CanvasApp: React.FC = () => {
         {form && <Form key={form.title} {...form} onCancel={() => setForm(undefined)} />}
 
         {!form && node && (
-          <section className='card' aria-label={node.name}>
+          <section className='card' ref={card} aria-label={node.name}>
             <h2>{node.name}</h2>
             <div className='row'>
-              {node.role !== 'Transition' && (
+              {
                 <select
                   aria-label='Type'
-                  value={node.role === 'class' ? 'class' : 'individual'}
+                  title='A kind of thing has many examples. One particular thing has a name of its own'
+                  value={TYPES.some((type) => type.value === node.role) ? node.role : 'individual'}
                   onChange={(e) =>
                     apply({
                       type: 'setNodeType',
@@ -687,13 +1144,17 @@ export const CanvasApp: React.FC = () => {
                       nodeType: e.target.value as StructuralType
                     })
                   }>
-                  <option value='class'>a kind of thing</option>
-                  <option value='individual'>one particular thing</option>
+                  {TYPES.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
                 </select>
-              )}
+              }
               {node.morphs.length > 1 && (
                 <select
                   aria-label='State'
+                  title='Show this node in another state'
                   value={stateOf(node.id) ?? ''}
                   onChange={(e) => setStates({ ...states, [node.id]: e.target.value })}>
                   <option value=''>usual state</option>
@@ -704,10 +1165,32 @@ export const CanvasApp: React.FC = () => {
                   ))}
                 </select>
               )}
-              <button onClick={() => setConnectFrom(node.id)}>Connect</button>
-              <button onClick={() => askProperty(node.id)}>Add property</button>
-              <button onClick={() => askRenameNode(node.id)}>Rename</button>
-              <button className='danger' onClick={removeChosen}>
+              <button
+                title='Relate this node to another one'
+                onClick={() => setConnectFrom(node.id)}>
+                Connect
+              </button>
+              <button
+                title='Say something about this node, such as its colour'
+                onClick={() => askProperty(node.id)}>
+                Add property
+              </button>
+              <button
+                title='The same thing at another time or place, such as a young frog'
+                onClick={() => askState(node.id)}>
+                Add state
+              </button>
+              {stateOf(node.id) && (
+                <button className='danger' onClick={() => removeState(node.id, stateOf(node.id)!)}>
+                  Delete state
+                </button>
+              )}
+              <button
+                title='Change the name everywhere. You can also double-click the node'
+                onClick={() => askRenameNode(node.id)}>
+                Rename
+              </button>
+              <button className='danger' title='Delete (Del)' onClick={removeChosen}>
                 Delete
               </button>
             </div>
@@ -725,6 +1208,7 @@ export const CanvasApp: React.FC = () => {
                     <button
                       className='plain danger'
                       aria-label={`Delete ${a.name}`}
+                      title='Delete this property'
                       onClick={() =>
                         apply({ type: 'deleteAttribute', attribute: attributeRef(view, a) })
                       }>
@@ -739,15 +1223,20 @@ export const CanvasApp: React.FC = () => {
         {!form && edge && (
           <section className='card' aria-label='Relation'>
             <h2>
-              {nameOf(edge.source_id)} <em>{(edge.negated ? 'not ' : '') + readable(edge.name)}</em>{' '}
-              {nameOf(edge.target_id)}
+              {nameOf(sentenceParts(edge)[0])}{' '}
+              <em>{(edge.negated ? 'not ' : '') + sentenceParts(edge)[1]}</em>{' '}
+              {nameOf(sentenceParts(edge)[2])}
             </h2>
             <div className='row'>
               {stateNameOf(view, edge.source_id, edge.morph_ids[0]) && (
                 <span>in the state “{stateNameOf(view, edge.source_id, edge.morph_ids[0])}”</span>
               )}
-              <button onClick={() => askRenameRelation(edge.id)}>Change relation</button>
-              <button className='danger' onClick={removeChosen}>
+              <button
+                title='You can also double-click the relation'
+                onClick={() => askRenameRelation(edge.id)}>
+                Change relation
+              </button>
+              <button className='danger' title='Delete (Del)' onClick={removeChosen}>
                 Delete
               </button>
             </div>
@@ -771,6 +1260,7 @@ export const CanvasApp: React.FC = () => {
 
       <aside>
         <CodeMirror
+          key={editorKey}
           value={text}
           onChange={(value, update) => {
             isTyping.current = !update.transactions.some(
@@ -800,6 +1290,24 @@ export const CanvasApp: React.FC = () => {
           </p>
         )}
       </aside>
+      <nav className='narrow' aria-label='View'>
+        <button aria-pressed={tab === 'graph'} onClick={() => setTab('graph')}>
+          Graph
+        </button>
+        <button
+          className='primary add'
+          aria-label='Add node'
+          title='Add a node'
+          onClick={() => {
+            setTab('graph')
+            askNode()
+          }}>
+          <IconPlus />
+        </button>
+        <button aria-pressed={tab === 'text'} onClick={() => setTab('text')}>
+          Text{unread.length > 0 && ' (!)'}
+        </button>
+      </nav>
     </div>
   )
 }

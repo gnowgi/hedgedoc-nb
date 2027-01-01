@@ -158,38 +158,52 @@ const SPACING = {
  * Spreads a graph out so that all names and relations can be read.
  *
  * Several layouts are drafted and the most readable one wins, after small corrections. Nothing is random: the same
- * graph always gets the same picture.
+ * graph always gets the same picture. A process is drawn from left to right, or from top to bottom on tall screens.
  */
-export async function layoutGraph(nodes: Box[], links: Link[]): Promise<Positions> {
+export async function layoutGraph(
+  nodes: Box[],
+  links: Link[],
+  options: {
+    /** Draws everything in the direction of the links */
+    isProcess?: boolean
+    /** Width divided by height of the screen */
+    aspect?: number
+  } = {}
+): Promise<Positions> {
   if (nodes.length === 0) return new Map()
+  const aspect = options.aspect ?? 1.5
+  const isTall = aspect < 1
   const layered = await Promise.all(
-    DRAFTS.map(async (options): Promise<Positions> => {
-      const result = await elk.layout({
-        id: 'root',
-        layoutOptions: { ...SPACING, ...options },
-        children: nodes.map((n) => ({ id: 'n:' + n.id, width: n.w, height: n.h })),
-        edges: links
-          .filter((l) => l.source !== l.target)
-          .map((l, i) => ({
-            id: `e:${i}`,
-            sources: ['n:' + l.source],
-            targets: ['n:' + l.target],
-            labels: [{ text: '-', width: l.w, height: l.h }]
-          }))
-      })
-      return new Map(
-        result.children!.map((c) => [
-          c.id.slice(2),
-          { x: c.x! + c.width! / 2, y: c.y! + c.height! / 2 }
-        ])
-      )
-    })
+    (options.isProcess ? [DRAFTS[isTall ? 1 : 0]] : DRAFTS).map(
+      async (draftOptions): Promise<Positions> => {
+        const result = await elk.layout({
+          id: 'root',
+          layoutOptions: { ...SPACING, ...draftOptions },
+          children: nodes.map((n) => ({ id: 'n:' + n.id, width: n.w, height: n.h })),
+          edges: links
+            .filter((l) => l.source !== l.target)
+            .map((l, i) => ({
+              id: `e:${i}`,
+              sources: ['n:' + l.source],
+              targets: ['n:' + l.target],
+              labels: [{ text: '-', width: l.w, height: l.h }]
+            }))
+        })
+        return new Map(
+          result.children!.map((c) => [
+            c.id.slice(2),
+            { x: c.x! + c.width! / 2, y: c.y! + c.height! / 2 }
+          ])
+        )
+      }
+    )
   )
 
-  const drafts =
-    nodes.length <= 120
-      ? [...layered.map((start) => relax(nodes, links, start)), ...layered]
-      : layered
+  const relaxed =
+    nodes.length <= 120 && !options.isProcess
+      ? layered.map((start) => relax(nodes, links, start))
+      : []
+  const drafts = [...relaxed, ...relaxed.map(turn), ...layered]
   const problemsOf = prepareCheck(nodes, links)
   const costOf = (positions: Positions): number => {
     const { unreadable, crossings } = problemsOf(positions)
@@ -202,7 +216,7 @@ export async function layoutGraph(nodes: Box[], links: Link[]): Promise<Position
         [...draft].map(([id, p]) => [id, { x: p.x * scale, y: p.y * scale }])
       )
       const cost = costOf(positions)
-      const total = cost + sizeOf(nodes, positions) / 250
+      const total = cost + sizeOf(nodes, positions, aspect) / 250
       if (!best || total < best.total) best = { positions, cost, total }
       if (cost === 0) break
     }
@@ -259,12 +273,16 @@ function relax(nodes: Box[], links: Link[], start: Positions): Positions {
   return new Map(nodes.map((n, i) => [n.id, places[i]]))
 }
 
-/** Side length of the drawing, for a screen that is wider than high */
-function sizeOf(nodes: Box[], positions: Positions): number {
+/** The same drawing on its side: some graphs fit better on tall screens, others on wide ones */
+const turn = (positions: Positions): Positions =>
+  new Map([...positions].map(([id, p]) => [id, { x: p.y, y: p.x }]))
+
+/** Width that the drawing needs on a screen of this shape */
+function sizeOf(nodes: Box[], positions: Positions, aspect: number): number {
   const rects = nodes.map((n) => rectAt(positions.get(n.id)!, n.w, n.h, 0))
   const width = Math.max(...rects.map((r) => r.x2)) - Math.min(...rects.map((r) => r.x1))
   const height = Math.max(...rects.map((r) => r.y2)) - Math.min(...rects.map((r) => r.y1))
-  return Math.max(width, height * 1.5)
+  return Math.max(width, height * aspect)
 }
 
 /**

@@ -7,7 +7,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:canvas": "vite --config vite.canvas.config.ts --open /canvas.html",
     "build": "vite build",
+    "build:canvas": "vite build --config vite.canvas.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:ci": "vitest run",

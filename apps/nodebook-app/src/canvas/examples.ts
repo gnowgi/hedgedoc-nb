@@ -5,7 +5,7 @@
  */
 export const EXAMPLES: { name: string; text: string }[] = [
   {
-    name: 'Animals',
+    name: 'A concept map: animals',
     text: `# Dolphin [class]
 <is_a> Mammal;
 <eats> Fish;
@@ -22,7 +22,7 @@ breathes with: gills;
 `
   },
   {
-    name: 'पानी',
+    name: 'हिंदी में: पानी',
     text: `# पानी [class]
 <मिलता है> नदी;
 <मिलता है> कुआँ;
@@ -36,7 +36,7 @@ breathes with: gills;
 `
   },
   {
-    name: 'A mind map',
+    name: 'A mind map: water',
     text: `# Water <has>
 - Sources
   - Rain
@@ -49,7 +49,17 @@ breathes with: gills;
 `
   },
   {
-    name: 'One thing, two states',
+    name: 'A process map: photosynthesis',
+    text: `# Photosynthesis [Transition]
+<input> 6 CO2;
+<input> 6 H2O;
+<input> Sunlight;
+<output> Glucose;
+<output> 6 O2;
+`
+  },
+  {
+    name: 'One thing, two states: frog',
     text: `# Frog [class]
 <is_a> Animal;
 <lives on> Land;

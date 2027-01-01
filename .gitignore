@@ -29,6 +29,7 @@ backups/
 docker/.env
 *~
 dist/
+dist-canvas/
 *.tsbuildinfo
 frontend/cypress/downloads
 frontend/cypress/screenshots

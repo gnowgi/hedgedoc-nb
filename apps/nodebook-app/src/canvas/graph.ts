@@ -7,7 +7,8 @@ import cytoscape from 'cytoscape'
 import type { Core, ElementDefinition } from 'cytoscape'
 import { layoutGraph, PARALLEL_STEP } from './layout'
 import type { Point } from './layout'
-import { readable, valueText } from './view'
+import { download } from './page'
+import { INPUT, OUTPUT, readable, valueText } from './view'
 import type { View } from './view'
 
 const FONT = '"Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif'
@@ -41,6 +42,11 @@ function elementsOf(view: View, showConclusions: boolean): ElementDefinition[] {
     const facts = own.map((a) =>
       wrap(`${a.negated ? 'not ' : ''}${a.name}: ${valueText(a).replace(/[*]|\+\+/g, '')}`, 34)
     )
+    // Shows that there is more to see, and which state is drawn
+    if (n.morphs.length > 1)
+      facts.unshift(
+        wrap(`◐ ${view.states[n.id] ?? 'usual state'} (1 of ${n.morphs.length} states)`, 34)
+      )
     const label = [
       wrap((n.quantifier ? `${n.quantifier} ` : '') + n.name),
       ...(facts.length > 0 ? ['—'.repeat(4), ...facts] : [])
@@ -58,11 +64,13 @@ function elementsOf(view: View, showConclusions: boolean): ElementDefinition[] {
       group: 'edges',
       data: {
         id: (inferred ? 'i:' : 'e:') + e.id,
-        source: 'n:' + e.source_id,
-        target: 'n:' + e.target_id,
+        // An arrow into the process for what goes in
+        source: 'n:' + (e.name === INPUT ? e.target_id : e.source_id),
+        target: 'n:' + (e.name === INPUT ? e.source_id : e.target_id),
         label,
         w: w + 8,
         h: h + 4,
+        isArc: e.name === INPUT || e.name === OUTPUT,
         kind: inferred ? 'inferred' : e.negated ? 'negated' : 'stated'
       }
     }
@@ -254,7 +262,12 @@ export async function showView(
         h: e.data.h as number,
         source: e.data.source!,
         target: e.data.target!
-      }))
+      })),
+    {
+      aspect: cy.width() / Math.max(1, cy.height() - 80),
+      isProcess:
+        elements.some((e) => e.data.kind === 'process') && elements.some((e) => e.data.isArc)
+    }
   )
   if (layoutRuns.get(cy) !== run || cy.destroyed()) return
 
@@ -300,6 +313,15 @@ function viewportFor(
   }
 }
 
+/** Moves the drawing up if something at the bottom covers the node */
+export function uncover(cy: Core, id: string, coveredHeight: number): void {
+  const node = cy.getElementById(id)
+  if (node.empty()) return
+  const bottom = node.renderedPosition().y + node.renderedHeight() / 2 + 16
+  const limit = cy.height() - coveredHeight
+  if (bottom > limit) cy.animate({ panBy: { x: 0, y: limit - bottom } }, { duration: 250 })
+}
+
 export async function savePicture(cy: Core, format: 'png' | 'jpg' | 'svg'): Promise<void> {
   const chosen = cy.elements('.chosen')
   chosen.removeClass('chosen')
@@ -318,9 +340,5 @@ export async function savePicture(cy: Core, format: 'png' | 'jpg' | 'svg'): Prom
         : cy.jpg({ ...look, quality: 0.92, output: 'blob' })
   }
   chosen.addClass('chosen')
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `nodebook.${format}`
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+  download(`nodebook.${format}`, blob)
 }

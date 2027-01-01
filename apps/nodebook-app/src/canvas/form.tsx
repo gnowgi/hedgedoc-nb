@@ -16,6 +16,8 @@ export interface FormField {
   chips?: number
   /** Turns the field into a choice */
   options?: { value: string; label: string }[]
+  /** Shows the field only for some values of the other fields */
+  when?: (values: Record<string, string>) => boolean
 }
 
 interface FormProps {
@@ -46,7 +48,8 @@ export const Form: React.FC<FormProps> = ({
   )
   const [position, setPosition] = useState<Point>()
   const set = (name: string, value: string) => setValues((old) => ({ ...old, [name]: value }))
-  const isComplete = fields.every((f) => values[f.name].trim() !== '')
+  const shown = fields.filter((f) => f.when?.(values) ?? true)
+  const isComplete = shown.every((f) => values[f.name].trim() !== '')
 
   useLayoutEffect(() => {
     const own = element.current!
@@ -82,7 +85,7 @@ export const Form: React.FC<FormProps> = ({
       }}>
       <h2>{title}</h2>
       {note && <p>{note}</p>}
-      {fields.map((f) =>
+      {shown.map((f) =>
         f.options ? (
           <fieldset key={f.name}>
             <legend>{f.label}</legend>
@@ -120,7 +123,14 @@ export const Form: React.FC<FormProps> = ({
             {f.chips && (
               <div className='chips'>
                 {f.suggestions?.slice(0, f.chips).map((s) => (
-                  <button key={s} type='button' onClick={() => set(f.name, s)}>
+                  <button
+                    key={s}
+                    type='button'
+                    onClick={() => {
+                      set(f.name, s)
+                      // So that Enter submits the form instead of pressing this button again
+                      document.getElementById(id + f.name)?.focus()
+                    }}>
                     {s.replace(/_/g, ' ')}
                   </button>
                 ))}

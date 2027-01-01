@@ -110,6 +110,13 @@ const rawNextConfig = {
   reactStrictMode: false,
   redirects: () => {
     return Promise.resolve([
+      // On small screens the editor at /n/ shows the raw text first, so phones get the reading view
+      {
+        source: '/',
+        has: [{ type: 'header', key: 'user-agent', value: '.*(?:Mobi|Android).*' }],
+        destination: '/s/tutorial',
+        permanent: false
+      },
       {
         source: '/',
         destination: '/n/tutorial',
@@ -121,6 +128,11 @@ const rawNextConfig = {
     const backendUrl = process.env.HD_INTERNAL_API_URL || 'http://localhost:3000'
     return Promise.resolve({
       beforeFiles: [
+        // The nodeBook canvas (apps/nodebook-app) is copied to public/canvas by the Dockerfile
+        {
+          source: '/canvas',
+          destination: '/canvas/canvas.html'
+        },
         {
           source: '/realtime',
           destination: `${backendUrl}/realtime`
