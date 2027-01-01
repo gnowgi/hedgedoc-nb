@@ -7,6 +7,7 @@ import {
   Alias,
   ApiToken,
   AuthorshipInfo,
+  EmailToken,
   Group,
   GroupUser,
   Identity,
@@ -21,6 +22,7 @@ import {
   TableAlias,
   TableApiToken,
   TableAuthorshipInfo,
+  TableEmailToken,
   TableGroup,
   TableGroupUser,
   TableIdentity,
@@ -76,6 +78,7 @@ declare module 'knex/types/tables.js' {
       NoteUserPermission,
       TypeUpdateNoteUserPermission
     >;
+    [TableEmailToken]: EmailToken;
     [TableSession]: Session;
     [TableRevision]: KnexOriginal.CompositeTableType<Revision>;
     [TableRevisionTag]: RevisionTag;

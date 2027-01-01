@@ -4,7 +4,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { AuthProviderType } from '@hedgedoc/commons';
-import { FieldNameIdentity, Identity, TableIdentity } from '@hedgedoc/database';
+import {
+  EmailTokenPurpose,
+  FieldNameEmailToken,
+  FieldNameIdentity,
+  Identity,
+  TableEmailToken,
+  TableIdentity,
+} from '@hedgedoc/database';
 import { Inject, Injectable } from '@nestjs/common';
 import { OptionsGraph, OptionsType, zxcvbnAsync, zxcvbnOptions } from '@zxcvbn-ts/core';
 import { adjacencyGraphs, dictionary as zxcvbnCommonDictionary } from '@zxcvbn-ts/language-common';
@@ -74,23 +81,35 @@ export class LocalService {
   }
 
   /**
-   * Updates the password hash for the local identity of the specified the user
+   * Updates the password hash for the local identity of the specified the user.
+   * Password reset links that were sent before stop working.
    *
    * @param userId The user, whose local identity should be updated
    * @param newPassword The new password
+   * @param transaction The optional transaction to access the db
    * @throws NoLocalIdentityError if the specified user has no local identity
    * @throws PasswordTooWeakError if the password is too weak
    */
-  async updateLocalPassword(userId: number, newPassword: string): Promise<void> {
+  async updateLocalPassword(
+    userId: number,
+    newPassword: string,
+    transaction?: Knex,
+  ): Promise<void> {
+    const dbActor = transaction ?? this.knex;
     await this.checkPasswordStrength(newPassword);
     const newPasswordHash = await hashPassword(newPassword);
-    await this.knex(TableIdentity)
+    await dbActor(TableIdentity)
       .update({
         [FieldNameIdentity.passwordHash]: newPasswordHash,
         [FieldNameIdentity.updatedAt]: dateTimeToDB(getCurrentDateTime()),
       })
       .where(FieldNameIdentity.providerType, AuthProviderType.LOCAL)
       .andWhere(FieldNameIdentity.userId, userId);
+    await dbActor(TableEmailToken)
+      .update({ [FieldNameEmailToken.usedAt]: dateTimeToDB(getCurrentDateTime()) })
+      .where(FieldNameEmailToken.userId, userId)
+      .andWhere(FieldNameEmailToken.purpose, EmailTokenPurpose.RESET_PASSWORD)
+      .whereNull(FieldNameEmailToken.usedAt);
   }
 
   /**

@@ -15,6 +15,9 @@ export const FrontendConfigSchema = z
   .object({
     guestAccess: z.nativeEnum(PermissionLevel).describe('Maximum access level for guest users'),
     allowRegister: z.boolean().describe('Are users allowed to register on this instance?'),
+    mailEnabled: z
+      .boolean()
+      .describe('Can this instance send emails, e.g. to reset a forgotten password?'),
     allowProfileEdits: z.boolean().describe('Are users allowed to edit their profile information?'),
     allowChooseUsername: z
       .boolean()

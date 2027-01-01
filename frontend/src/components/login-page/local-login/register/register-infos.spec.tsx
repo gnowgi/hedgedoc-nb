@@ -25,6 +25,7 @@ describe('Register Infos', () => {
       },
       guestAccess: PermissionLevel.DENY,
       allowRegister: false,
+      mailEnabled: false,
       allowProfileEdits: false,
       allowChooseUsername: false,
       authProviders: [],

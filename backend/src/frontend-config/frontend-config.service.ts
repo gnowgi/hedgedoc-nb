@@ -12,6 +12,7 @@ import customizationConfiguration, { CustomizationConfig } from '../config/custo
 import externalServicesConfiguration, {
   ExternalServicesConfig,
 } from '../config/external-services.config';
+import mailConfiguration, { MailConfig } from '../config/mail.config';
 import noteConfiguration, { NoteConfig } from '../config/note.config';
 import { BrandingDto } from '../dtos/branding.dto';
 import { FrontendConfigDto } from '../dtos/frontend-config.dto';
@@ -31,6 +32,8 @@ export class FrontendConfigService {
     private customizationConfig: CustomizationConfig,
     @Inject(externalServicesConfiguration.KEY)
     private externalServicesConfig: ExternalServicesConfig,
+    @Inject(mailConfiguration.KEY)
+    private mailConfig: MailConfig,
   ) {
     this.logger.setContext(FrontendConfigService.name);
   }
@@ -44,6 +47,7 @@ export class FrontendConfigService {
     return FrontendConfigDto.create({
       guestAccess: this.noteConfig.permissions.maxGuestLevel,
       allowRegister: this.authConfig.local.enableRegister,
+      mailEnabled: this.mailConfig.host !== null,
       allowProfileEdits: this.authConfig.allowProfileEdits,
       allowChooseUsername: this.authConfig.allowChooseUsername,
       authProviders: this.getAuthProviders(),

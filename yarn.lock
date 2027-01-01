@@ -4657,6 +4657,7 @@ __metadata:
     nest-knexjs: "npm:0.0.34"
     nestjs-zod: "npm:4.3.1"
     node-fetch: "npm:2.7.0"
+    nodemailer: "npm:11.4.1"
     openid-client: "npm:5.7.1"
     pg: "npm:8.19.0"
     raw-body: "npm:3.0.2"
@@ -18876,6 +18877,13 @@ __metadata:
     typescript: "npm:5.9.3"
   languageName: unknown
   linkType: soft
+
+"nodemailer@npm:11.4.1":
+  version: 11.4.1
+  resolution: "nodemailer@npm:11.4.1"
+  checksum: 10c0/fae6303a959db93295fc4f8aff395728f31a406f76cf9bb75c530bffba00df624219bfbb690072cc639729bf80f22ceb3c8699216aee4c07e0386424fb1a52b4
+  languageName: node
+  linkType: hard
 
 "nopt@npm:^7.0.0":
   version: 7.2.0

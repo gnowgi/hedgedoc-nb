@@ -630,7 +630,8 @@
       "infoTermsPrivacy": "With the registration of my user account I agree to the following terms:",
       "success": {
         "title": "Successfully registered",
-        "message": "Your account has been registered successfully."
+        "message": "Your account has been registered successfully.",
+        "messageWithEmail": "Your account has been registered. We sent a link to {{email}}. Please open it to confirm your email address."
       },
       "error": {
         "passwordTooWeak": "The password is too weak.",
@@ -645,6 +646,55 @@
       "description": "It seems this is the first time you logged in to this instance. Please confirm your information to continue and login. This needs to be done only once.",
       "error": "There was an error creating your user account. Please try again.",
       "cancelError": "There was an error with the process. If this persists, try to clear your cookies, reload and try again."
+    }
+  },
+  "accountEmail": {
+    "pending": "We sent a link to {{email}}. Please open it to confirm your email address. Look in the spam folder, too.",
+    "backToLogin": "Back to login",
+    "register": {
+      "label": "Email (optional)",
+      "info": "Without an email address, we can't help you if you forget your password. You can also add it later in your profile."
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "info": "Enter the email address you confirmed for your account. We will send you your username and a link to choose a new password.",
+      "submit": "Send link",
+      "sent": "If an account uses {{email}}, you will receive an email in a few minutes. Look in the spam folder, too. If nothing arrives, this address was not confirmed for an account."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "success": "The password for the account \"{{username}}\" was changed. Please sign in with the new password.",
+      "newLink": "Request a new link"
+    },
+    "confirm": {
+      "title": "Confirm your email address",
+      "info": "Click the button to confirm that this email address belongs to your nodeBook account.",
+      "submit": "Confirm email address",
+      "success": "The email address for the account \"{{username}}\" is confirmed. You can now use it if you forget your password.",
+      "continue": "Continue to nodeBook"
+    },
+    "profile": {
+      "title": "Email address",
+      "current": "Confirmed email address: {{email}}",
+      "none": "You have no confirmed email address. Without it, we can't help you if you forget your password.",
+      "new": "New email address",
+      "info": "We will send a link to this address to confirm it. Other users can't see it.",
+      "password": "Your current password",
+      "submit": "Send confirmation link",
+      "resend": "Send the link again",
+      "resent": "We sent the link again."
+    },
+    "reminder": {
+      "text": "Your account has no email address. If you forget your password, you can't get back to your notes.",
+      "add": "Add an email address",
+      "change": "Send again or change the address"
+    },
+    "error": {
+      "wrongPassword": "The password is wrong.",
+      "linkInvalid": "This link doesn't work anymore. It may be too old or already used.",
+      "tooManyEmails": "Too many emails were requested. Please try again in an hour.",
+      "notSent": "The email could not be sent. Please check the address or try again later.",
+      "other": "Something went wrong. Please try again."
     }
   },
   "motd": {

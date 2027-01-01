@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+export * from './email.dto.js'
 export * from './guest-login.dto.js'
 export * from './guest-registration-response.dto.js'
 export * from './ldap-login.dto.js'

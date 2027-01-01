@@ -14,6 +14,7 @@ import { AuthConfig } from '../config/auth.config';
 import { CustomizationConfig } from '../config/customization.config';
 import { ExternalServicesConfig } from '../config/external-services.config';
 import { Loglevel } from '../config/loglevel.enum';
+import { createDefaultMockMailConfig } from '../config/mock/mail.config.mock';
 import { NoteConfig } from '../config/note.config';
 import { LoggerModule } from '../logger/logger.module';
 import { getServerVersionFromPackageJson } from '../utils/server-version';
@@ -109,6 +110,7 @@ describe('FrontendConfigService', () => {
                     urls: {},
                   };
                 }),
+                registerAs('mailConfig', () => ({ ...createDefaultMockMailConfig(), host: null })),
                 registerAs('externalServicesConfig', () => {
                   return {};
                 }),
@@ -238,6 +240,7 @@ describe('FrontendConfigService', () => {
                       registerAs('authConfig', () => authConfig),
                       registerAs('customizationConfig', () => customizationConfig),
                       registerAs('externalServicesConfig', () => externalServicesConfig),
+                      registerAs('mailConfig', () => createDefaultMockMailConfig()),
                       registerAs('noteConfig', () => noteConfig),
                     ],
                   }),
@@ -267,6 +270,7 @@ describe('FrontendConfigService', () => {
               expect(config.specialUrls.termsOfUse).toEqual(
                 termsOfUseLink !== null ? new URL(termsOfUseLink).toString() : null,
               );
+              expect(config.mailEnabled).toEqual(true);
               expect(config.useImageProxy).toEqual(!!imageProxy);
               expect(config.version).toEqual(await getServerVersionFromPackageJson());
             });
