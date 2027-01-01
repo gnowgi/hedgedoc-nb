@@ -23,6 +23,9 @@ async function bootstrap(): Promise<void> {
   const app = (await NestFactory.create(
     AppModule,
     new FastifyAdapter({
+      // Use the visitor's address sent by a reverse proxy on the same host or private network. Otherwise, all
+      // visitors share the address of the proxy and with that the same rate limit.
+      trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
       routerOptions: {
         ignoreTrailingSlash: true,
       },
