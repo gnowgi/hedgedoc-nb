@@ -32,6 +32,18 @@ export type {
 // Parser
 export { getOperationsFromCnl } from './cnl-parser'
 
+// Editing CNL text by graph operations
+export { editCnl, getLinesOfNode, getUnreadLines } from './cnl-edit'
+export type {
+  AttributeRef,
+  CnlEdit,
+  CnlEditFailure,
+  CnlEditOptions,
+  CnlEditResult,
+  RelationRef,
+  StructuralType
+} from './cnl-edit'
+
 // Graph builder
 export { operationsToGraph } from './operations-to-graph'
 
