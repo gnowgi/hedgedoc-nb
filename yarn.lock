@@ -6541,7 +6541,6 @@ __metadata:
     "@vitejs/plugin-react": "npm:4.5.2"
     cytoscape: "npm:^3.30.4"
     cytoscape-svg: "npm:^0.4.0"
-    elkjs: "npm:^0.9.3"
     markdown-it: "npm:14.1.1"
     react: "npm:18.3.1"
     react-bootstrap-icons: "npm:1.11.6"
@@ -6606,12 +6605,14 @@ __metadata:
     cytoscape: "npm:^3.30.4"
     cytoscape-elk: "npm:^2.2.0"
     cytoscape-svg: "npm:^0.4.0"
+    elkjs: "npm:^0.9.3"
     react-bootstrap-icons: "npm:^1.11.6"
     react-use: "npm:^17.6.0"
     sass: "npm:^1.97.0"
     typescript: "npm:5.9.3"
     vite: "npm:^6.3.5"
     vite-plugin-dts: "npm:^4.5.4"
+    vitest: "npm:^3.2.4"
   peerDependencies:
     "@codemirror/autocomplete": ^6.0.0
     "@codemirror/language": ^6.0.0

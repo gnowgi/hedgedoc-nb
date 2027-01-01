@@ -12,7 +12,7 @@ import { regexCompletion } from '../../../components/editor-page/editor-pane/aut
 import type { MarkdownRendererExtension } from '../../../components/markdown-renderer/extensions/_base-classes/markdown-renderer-extension'
 import { AppExtension } from '../../_base-classes/app-extension'
 import { buildNodeBookInBlockCompletions } from '@nodebook/react'
-import { CnlInsertHandler } from './cnl-insert-handler'
+import { NodeBookEditorHandlers } from './nodebook-editor-handlers'
 import { NodeBookMarkdownExtension } from './nodebook-markdown-extension'
 import type { CompletionSource } from '@codemirror/autocomplete'
 import type React from 'react'
@@ -28,7 +28,7 @@ export class NodeBookAppExtension extends AppExtension {
   }
 
   buildEditorExtensionComponent(): React.FC {
-    return CnlInsertHandler
+    return NodeBookEditorHandlers
   }
 
   buildCheatsheetExtensions(): CheatsheetExtension[] {

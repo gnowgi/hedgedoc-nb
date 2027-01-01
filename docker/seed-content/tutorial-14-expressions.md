@@ -33,7 +33,9 @@ definition: herd * legsPerAnimal;
 ```
 
 `countLegs` shows as a purple bar labelled `f(x) = herd * legsPerAnimal`. Press
-**Evaluate All** on the canvas and the `totalLegs` place fills in: **48**.
+**Evaluate all** (the calculator button), or click the purple bar, and the
+`totalLegs` place fills in: **48**. Click `herd` to make it bigger, then calculate
+again.
 
 - `value:` sets a place's number.
 - variable names in `definition:` match the **input place headings**.

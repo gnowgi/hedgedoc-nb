@@ -61,6 +61,14 @@ describe('role synonym normalization', () => {
     }
   )
 
+  it.each(['Transition', 'Transaction', 'Function'])('reads [%s] as a process in any spelling, not as a class', (role) => {
+    for (const text of [role, role.toLowerCase()]) {
+      const ops = getOperationsFromCnl(`# Thing [${text}]`)
+      expect(ops.map((op) => op.type)).toEqual(['addNode'])
+      expect(operationsToGraph(ops).nodes[0].role).toBe(role)
+    }
+  })
+
   it('reserved structural roles are preserved as-is without implicit edges', () => {
     const ops = getOperationsFromCnl('# Thing [Transition]')
     const node = ops.find((op) => op.type === 'addNode')

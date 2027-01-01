@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { Point } from './layout'
+import type { Point } from '@nodebook/react/layout'
 
 export interface FormField {
   name: string

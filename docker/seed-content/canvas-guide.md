@@ -62,13 +62,15 @@ A process changes things: burning, cooking, photosynthesis.
 <output> 6 O2;
 ```
 
+The process is a thin bar. What goes in is in a **blue** frame, and what comes out is in a **green** one. A **solid** border means that there is some of it, and a **dashed** border that there is none yet.
+
 **See it run:** tap **Run**. The dots show how much there is of everything. Tap the process: what goes in is used up, and what comes out is made. When something is missing, the canvas tells you what. Tap a thing to add more of it. **Start again** fills everything up, and **Back to drawing** ends it. Running never changes your graph.
 
 An amount in the graph says how much **each run** needs: *3 eggs* means that one hatching uses three eggs at once. To hatch three eggs one after another, write just *Egg*, start the run, and tap *Egg* until there are three.
 
 **Run** appears only when the graph has a process. States alone, such as *tadpole* under *Frog* below, don't say what changes one into the other. For that, draw the change as a process: see **Start with → A life cycle that runs: frog**.
 
-Accounts and formulas don't run here. Save such a graph as a nodeBook page and run it there.
+**Accounts** run too: tap a transaction to record it, and watch the balances change. Each transaction is recorded once. **Formulas** calculate when you tap the purple bar. Tap a number to make it bigger, then calculate again. **Run all** does everything in the right order.
 
 ## One thing in different states
 
@@ -153,6 +155,8 @@ nodeBook के हर पन्ने पर ग्राफ़ के नी�
 
 **+** दबाएँ, नाम लिखें और **a process** चुनें। फिर लाल तीर खींचें और चुनें कि चीज़ प्रक्रिया में जाती है (**goes in**) या उससे निकलती है (**comes out**)।
 
+प्रक्रिया एक पतली पट्टी है। अंदर जाने वाली चीज़ें **नीले** घेरे में हैं और निकलने वाली **हरे** घेरे में। **पूरी रेखा** का मतलब है कि चीज़ मौजूद है, **टूटी रेखा** का मतलब है कि वह अभी नहीं है।
+
 ```nodeBook
 # प्रकाश-संश्लेषण [Transition]
 <input> पानी;
@@ -160,7 +164,7 @@ nodeBook के हर पन्ने पर ग्राफ़ के नी�
 <output> भोजन;
 ```
 
-**चलाकर देखें:** **Run** दबाएँ। बिंदु बताते हैं कि कौन-सी चीज़ कितनी है। प्रक्रिया को छुएँ: जो उसमें जाता है वह ख़र्च होता है, और जो निकलता है वह बनता है। किसी चीज़ को छूने से वह और बढ़ती है। **Start again** से फिर शुरू करें, और **Back to drawing** से चित्र पर लौटें। इससे आपका ग्राफ़ नहीं बदलता।
+**चलाकर देखें:** **Run** दबाएँ। बिंदु बताते हैं कि कौन-सी चीज़ कितनी है। प्रक्रिया को छुएँ: जो उसमें जाता है वह ख़र्च होता है, और जो निकलता है वह बनता है। किसी चीज़ को छूने से वह और बढ़ती है। **Start again** से फिर शुरू करें, और **Back to drawing** से चित्र पर लौटें। खातों और सूत्रों वाले ग्राफ़ भी यहाँ चलते हैं: लेन-देन या बैंगनी पट्टी को छुएँ, या **Run all** दबाएँ। इससे आपका ग्राफ़ नहीं बदलता।
 
 ## एक ही चीज़ की अलग-अलग अवस्थाएँ (states)
 

@@ -33,7 +33,7 @@ export type {
 export { canonicalRelationName, getOperationsFromCnl, relationLabel } from './cnl-parser'
 
 // Editing CNL text by graph operations
-export { editCnl, getLinesOfNode, getUnreadLines } from './cnl-edit'
+export { editCnl, getLinesOfNode, getLinesOfRelation, getUnreadLines } from './cnl-edit'
 export type {
   AttributeRef,
   CnlEdit,
@@ -80,6 +80,10 @@ export { generatePrologProgram, executePrologQueries, queryInferredRelations } f
 
 // Math evaluator
 export { evaluateExpression, parseExpression } from './nodebook-evaluator'
+
+// Running processes
+export { addMore, buildRunModel, canRun, recordAll, runAll, runOnce, showNumber } from './process-run'
+export type { AccountType, RunKind, RunModel, RunResult, RunState } from './process-run'
 
 // Equation to Petri net
 export { expressionToPetriNetOps } from './equation-to-pn'

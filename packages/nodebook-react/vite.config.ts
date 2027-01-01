@@ -18,9 +18,12 @@ export default defineConfig({
   ],
   build: {
     lib: {
-      entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+      entry: {
+        index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+        layout: fileURLToPath(new URL('./src/layout/index.ts', import.meta.url)),
+        'process-map': fileURLToPath(new URL('./src/layout/process-map.ts', import.meta.url))
+      },
       formats: ['es'],
-      fileName: 'index',
       cssFileName: 'styles'
     },
     sourcemap: true,
@@ -33,6 +36,7 @@ export default defineConfig({
         'cytoscape',
         'cytoscape-elk',
         'cytoscape-svg',
+        /^elkjs/,
         'react-bootstrap-icons',
         'react-use',
         /^@codemirror\//,

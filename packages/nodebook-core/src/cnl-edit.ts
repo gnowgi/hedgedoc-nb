@@ -1066,6 +1066,15 @@ export function getLinesOfNode(text: string, node: string): { own: number[]; men
   return { own, mentions }
 }
 
+/** Finds the lines of the source that mention the target, if possible only those with this relation. */
+export function getLinesOfRelation(text: string, edge: { source_id: string; target_id: string; name: string }): number[] {
+  const own = new Set(getLinesOfNode(text, edge.source_id).own)
+  const between = getLinesOfNode(text, edge.target_id).mentions.filter((l) => own.has(l))
+  const lines = text.split('\n')
+  const exact = between.filter((l) => lines[l].includes(`<${edge.name}>`))
+  return exact.length > 0 ? exact : between
+}
+
 /** Finds the lines that nodeBook can't read. They are kept in every edit, but aren't visible in the graph. */
 export function getUnreadLines(text: string): number[] {
   return scan(text).flatMap((line, i) => {

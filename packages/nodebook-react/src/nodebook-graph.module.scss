@@ -77,9 +77,44 @@
   }
 }
 
-.canvas-link {
+.graph-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+// Says what a click did. Two lines always have room, so that the page doesn't jump.
+.run-news {
+  flex: 1;
+  min-height: 2.8em;
+  margin: 0;
+  padding: 0 0.75rem;
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: #334155;
+
+  :global(body[data-bs-theme='dark']) & {
+    color: #cbd5e1;
+  }
+}
+
+.written-as {
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+
+  pre {
+    margin: 0.25rem 0 0;
+    padding: 0.375rem 0.5rem;
+    white-space: pre-wrap;
+    border-left: 3px solid #d1495b;
+    background: rgba(209, 73, 91, 0.1);
+  }
+}
+
+.canvas-link {
+  margin-left: auto;
   padding: 0.5rem;
 
   // The styles for links in a page are more specific

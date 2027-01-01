@@ -20,6 +20,8 @@ USER node
 WORKDIR /usr/src/app
 
 COPY --chown=node . .
+# Cypress is only for tests. Without its big download the build is faster and fails less often.
+ENV CYPRESS_INSTALL_BINARY=0
 RUN --mount=type=cache,sharing=locked,uid=1000,gid=1000,target=/tmp/.yarn \
     yarn install --immutable
 

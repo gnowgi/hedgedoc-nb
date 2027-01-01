@@ -24,6 +24,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./layout": "./src/layout/index.ts",
+    "./process-map": "./src/layout/process-map.ts",
     "./styles/*": "./src/*.module.scss"
   },
   "files": [
@@ -39,11 +41,21 @@
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
       },
+      "./layout": {
+        "types": "./dist/layout/index.d.ts",
+        "import": "./dist/layout.js"
+      },
+      "./process-map": {
+        "types": "./dist/layout/process-map.d.ts",
+        "import": "./dist/process-map.js"
+      },
       "./styles.css": "./dist/styles.css"
     }
   },
   "scripts": {
     "build": "vite build",
+    "test": "vitest run",
+    "test:ci": "vitest run",
     "prepack": "yarn build"
   },
   "dependencies": {
@@ -51,6 +63,7 @@
     "cytoscape": "^3.30.4",
     "cytoscape-elk": "^2.2.0",
     "cytoscape-svg": "^0.4.0",
+    "elkjs": "^0.9.3",
     "react-bootstrap-icons": "^1.11.6",
     "react-use": "^17.6.0"
   },
@@ -67,6 +80,7 @@
     "sass": "^1.97.0",
     "typescript": "5.9.3",
     "vite": "^6.3.5",
-    "vite-plugin-dts": "^4.5.4"
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^3.2.4"
   }
 }

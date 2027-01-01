@@ -13,7 +13,14 @@ import { relationLabel,
   getOperationsFromCnl,
   expressionToPetriNetOps,
   MorphRegistry,
-  evaluateExpression,
+  addMore,
+  buildRunModel,
+  canRun,
+  recordAll,
+  runAll,
+  runOnce,
+  getLinesOfNode,
+  getLinesOfRelation,
   operationsToGraph,
   TransitiveClosureEngine,
   PrologInferenceEngine,
@@ -22,6 +29,7 @@ import { relationLabel,
   getInheritedAttributes
 } from '@nodebook/core'
 import type {
+  AccountType,
   CnlAttribute,
   CnlEdge,
   CnlGraphData,
@@ -31,8 +39,33 @@ import type {
   InferredEdge,
   InferenceResult,
   PrologInferenceResult,
-  QueryResult
+  QueryResult,
+  RunModel,
+  RunResult,
+  RunState
 } from '@nodebook/core'
+import type { Box, Positions } from './layout/layout'
+import {
+  amountText,
+  arcText,
+  barData,
+  connectFrames,
+  FONT,
+  frameData,
+  framesOf,
+  isEmptySpace,
+  LINE_HEIGHT,
+  LINK_FONT,
+  measure,
+  NODE_FONT,
+  onlyTypes,
+  placeData,
+  processStyles,
+  resetFrames,
+  resolveCurrencySymbol,
+  showFlow,
+  wrap
+} from './layout/process-map'
 import styles from './nodebook-graph.module.scss'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -71,57 +104,23 @@ function isDarkMode(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-/** Map currency codes to their symbols. */
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  INR: '₹',
-  JPY: '¥',
-  CNY: '¥',
-  PHP: '₱',
-  KRW: '₩',
-  THB: '฿',
-  BRL: 'R$',
-  ZAR: 'R',
-  MXN: '$',
-  CAD: 'C$',
-  AUD: 'A$',
-  CHF: 'CHF',
-  SEK: 'kr',
-  RUB: '₽',
-  TRY: '₺',
-  SAR: '﷼',
-  AED: 'د.إ',
-  NGN: '₦'
-}
+const NOTHING: Map<string, number> = new Map()
 
-/** Resolve a currency code/symbol to its display symbol. */
-function resolveCurrencySymbol(currency: string | null): string {
-  if (!currency) return '$'
-  const upper = currency.toUpperCase()
-  if (CURRENCY_SYMBOLS[upper]) return CURRENCY_SYMBOLS[upper]
-  // If the user typed a symbol directly (e.g., "€"), use it as-is
-  return currency
-}
+/** Height of the buttons above the drawing */
+const TOOLBAR = 40
+/** Frames and moving dots are decoration, they can't be selected */
+const THINGS = 'node[kind != "frame"][kind != "token"]'
+const CONCEPT_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif'
 
-/** Build a display label for a Petri-net place: name + token indicator + optional computed value. */
-function placeDisplayLabel(
-  name: string,
-  tokenCount: number,
-  isAccounting: boolean,
-  currencySymbol: string,
-  computedValue?: number | null
-): string {
-  if (isAccounting) {
-    return `${name}\n${currencySymbol}${tokenCount.toFixed(2)}`
-  }
-  if (computedValue !== undefined && computedValue !== null) {
-    return `${name}\n= ${Number.isInteger(computedValue) ? computedValue : computedValue.toFixed(4)}`
-  }
-  if (tokenCount <= 0) return name
-  if (tokenCount <= 3) return `${name}\n${'●'.repeat(tokenCount)}`
-  return `${name}\n${tokenCount}`
+/** The size of a box of a concept map. Cytoscape only knows it after drawing, which is too late for the layout. */
+function conceptBox(label: string): { label: string; w: number; h: number; boxW: number; boxH: number } {
+  const wrapped = label
+    .split('\n')
+    .map((line) => wrap(line, label.includes('\n') ? 36 : 22))
+    .join('\n')
+  const size = measure(wrapped, NODE_FONT, CONCEPT_FONT)
+  const [w, h] = [size.w + 28, size.h + 18]
+  return { label: wrapped, w, h, boxW: w, boxH: h }
 }
 
 /** Account types recognized for the accounting equation. */
@@ -247,9 +246,11 @@ export interface NodeBookGraphProps extends CodeProps {
   printMode?: boolean
   /** Address of the nodeBook canvas. If given, a button opens a copy of the graph there. */
   canvasUrl?: string
+  /** Gets the lines (from 0) that say something about the selected node or link, none if nothing is selected any more */
+  onSelectLines?: (lines: number[]) => void
 }
 
-export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = false, canvasUrl }) => {
+export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = false, canvasUrl, onSelectLines }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   // The whole nodeBook frame (toolbar + canvas) — this is what goes full screen,
   // so the controls stay reachable while presenting.
@@ -259,11 +260,10 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
   // restore it on exit (full screen force-unlocks interaction).
   const interactionBeforeFullscreenRef = useRef(false)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null)
   const [inMemoryGraph, setInMemoryGraph] = useState<InMemoryGraph | null>(null)
   const [validationWarnings, setValidationWarnings] = useState<CnlParseError[]>([])
   const [hasValidated, setHasValidated] = useState(false)
-  const [marking, setMarking] = useState<Map<string, number>>(new Map())
-  const [placeValues, setPlaceValues] = useState<Map<string, number>>(new Map())
   const [tokenMultiplier, setTokenMultiplier] = useState<number>(1)
   const [graphInteractionEnabled, setGraphInteractionEnabled] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -545,9 +545,6 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
   // Detect accounting mode (Transaction nodes present)
   const isAccountingMode = useMemo(() => graphData.nodes.some((n) => n.role === 'Transaction'), [graphData])
 
-  // Detect function mode (Function nodes present)
-  const hasFunctions = useMemo(() => graphData.nodes.some((n) => n.role === 'Function'), [graphData])
-
   // Resolve currency symbol from graph data
   const currencySymbol = useMemo(() => resolveCurrencySymbol(graphData.currency), [graphData.currency])
 
@@ -564,359 +561,48 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     return { priorStateNodeIds: prior, postStateNodeIds: post }
   }, [graphData, graphMode])
 
-  // Compute the maximum prior-state arc weight per place
-  const maxPriorWeight = useMemo(() => {
-    const weightMap = new Map<string, number>()
-    if (graphMode !== 'petri-net') return weightMap
-    for (const edge of graphData.edges) {
-      if (edge.name === 'has prior_state') {
-        const current = weightMap.get(edge.target_id) ?? 0
-        if (edge.weight > current) weightMap.set(edge.target_id, edge.weight)
-      }
-    }
-    return weightMap
-  }, [graphData.edges, graphMode])
-
-  // Initialize Petri net marking when graph data changes
-  useEffect(() => {
-    if (graphMode !== 'petri-net') {
-      setMarking(new Map())
-      return
-    }
-    const initial = new Map<string, number>()
-    if (isAccountingMode) {
-      // Accounting mode: use balance: attribute for initial values, default to 0
-      for (const node of graphData.nodes) {
-        if (isTransitionRole(node.role)) continue
-        const balanceAttr = graphData.attributes.find(
-          (a) => a.source_id === node.id && a.name.toLowerCase() === 'balance'
-        )
-        initial.set(node.id, balanceAttr ? parseFloat(balanceAttr.value) || 0 : 0)
-      }
-      // Auto-fire all transactions: apply each transaction's effects once
-      for (const node of graphData.nodes) {
-        if (node.role !== 'Transaction') continue
-        const creditEdges = graphData.edges.filter((e) => e.source_id === node.id && e.name === 'has prior_state')
-        for (const edge of creditEdges) {
-          initial.set(edge.target_id, (initial.get(edge.target_id) ?? 0) - edge.weight)
-        }
-        const debitEdges = graphData.edges.filter((e) => e.source_id === node.id && e.name === 'has post_state')
-        for (const edge of debitEdges) {
-          initial.set(edge.target_id, (initial.get(edge.target_id) ?? 0) + edge.weight)
-        }
-      }
-    } else if (hasFunctions) {
-      // Function mode: places with a "value" attribute get 1 token, others get 0
-      const initialValues = new Map<string, number>()
-      for (const node of graphData.nodes) {
-        if (isTransitionRole(node.role)) continue
-        const valueAttr = graphData.attributes.find((a) => a.source_id === node.id && a.name.toLowerCase() === 'value')
-        if (valueAttr) {
-          const numVal = parseFloat(valueAttr.value)
-          if (!isNaN(numVal)) {
-            initialValues.set(node.id, numVal)
-            initial.set(node.id, 1)
-          } else {
-            initial.set(node.id, 0)
-          }
-        } else {
-          initial.set(node.id, priorStateNodeIds.has(node.id) ? 1 : 0)
-        }
-      }
-      setPlaceValues(initialValues)
-    } else {
-      for (const nodeId of priorStateNodeIds) {
-        const weight = maxPriorWeight.get(nodeId) ?? 1
-        initial.set(nodeId, tokenMultiplier * weight)
-      }
-      for (const nodeId of postStateNodeIds) {
-        if (!priorStateNodeIds.has(nodeId)) initial.set(nodeId, 0)
-      }
-    }
-    setMarking(initial)
-  }, [
-    graphData,
-    graphMode,
-    isAccountingMode,
-    hasFunctions,
-    priorStateNodeIds,
-    postStateNodeIds,
-    tokenMultiplier,
-    maxPriorWeight
-  ])
-
-  // Petri net: check if a transition is enabled (respects arc weights)
-  const isTransitionEnabled = useCallback(
-    (transitionId: string, currentMarking: Map<string, number>): boolean => {
-      const inputEdges = graphData.edges.filter((e) => e.source_id === transitionId && e.name === 'has prior_state')
-      if (inputEdges.length === 0) return false
-      // Sum required tokens per input place (handles multiple arcs to the same place)
-      const required = new Map<string, number>()
-      for (const edge of inputEdges) {
-        required.set(edge.target_id, (required.get(edge.target_id) ?? 0) + edge.weight)
-      }
-      return [...required.entries()].every(([placeId, need]) => (currentMarking.get(placeId) ?? 0) >= need)
-    },
-    [graphData]
+  const runModel = useMemo(
+    () => (graphMode === 'petri-net' ? buildRunModel(graphData, tokenMultiplier) : null),
+    [graphData, graphMode, tokenMultiplier]
   )
+  const [run, setRun] = useState<{ model: RunModel; state: RunState; news?: string }>()
+  // A ledger shows what there is after all transactions, until somebody records them one by one
+  const firstState = useMemo(() => runModel && (isAccountingMode ? recordAll(runModel) : runModel.start), [runModel, isAccountingMode])
+  const runState = run && run.model === runModel ? run.state : firstState
+  const marking = runState?.amounts ?? NOTHING
+  const placeValues = runState?.values ?? NOTHING
+  const isAllRecorded = isAccountingMode && runState?.done.size === runModel?.processes.length
+  const canRunAnything = !!runModel && !!runState && runModel.processes.some((p) => canRun(runModel, runState, p))
+  const news =
+    (run && run.model === runModel ? run.news : undefined) ??
+    (isAccountingMode
+      ? 'Balances after all transactions. Click a transaction to record them one by one.'
+      : undefined)
 
-  // Petri net: fire a transition (respects arc weights, evaluates Function expressions)
-  const fireTransition = useCallback(
-    (transitionId: string) => {
-      const transitionNode = graphData.nodes.find((n) => n.id === transitionId)
-      const isFunctionNode = transitionNode?.role === 'Function'
-
-      if (isFunctionNode) {
-        // Async fire for Function transitions: evaluate definition, then update marking + values
-        const expressionAttr = graphData.attributes.find(
-          (a) => a.source_id === transitionId && a.name.toLowerCase() === 'definition'
-        )
-        if (!expressionAttr) return
-
-        const inputEdges = graphData.edges.filter((e) => e.source_id === transitionId && e.name === 'has prior_state')
-        const outputEdges = graphData.edges.filter((e) => e.source_id === transitionId && e.name === 'has post_state')
-
-        // Build scope: map input place names to their numeric values
-        const scope: Record<string, number> = {}
-        for (const edge of inputEdges) {
-          const inputNode = graphData.nodes.find((n) => n.id === edge.target_id)
-          if (inputNode) {
-            // Use the place's computed value if available, else try its "value" attribute
-            const val = placeValues.get(edge.target_id)
-            if (val !== undefined) {
-              scope[inputNode.base_name] = val
-              // Also add by node ID (cleaned)
-              scope[edge.target_id] = val
-            } else {
-              const valAttr = graphData.attributes.find(
-                (a) => a.source_id === edge.target_id && a.name.toLowerCase() === 'value'
-              )
-              if (valAttr) {
-                const numVal = parseFloat(valAttr.value)
-                if (!isNaN(numVal)) {
-                  scope[inputNode.base_name] = numVal
-                  scope[edge.target_id] = numVal
-                }
-              }
-            }
-          }
-        }
-
-        // Add abbreviation aliases to scope
-        for (const [abbrev, info] of Object.entries(graphData.abbreviations)) {
-          const nodeVal = placeValues.get(info.nodeId)
-          if (nodeVal !== undefined) {
-            scope[abbrev] = nodeVal
-          } else {
-            // Find the attribute value from the source node
-            const valAttr = graphData.attributes.find((a) => a.source_id === info.nodeId && a.name === info.fullName)
-            if (valAttr) {
-              const numVal = parseFloat(valAttr.value)
-              if (!isNaN(numVal)) scope[abbrev] = numVal
-            }
-          }
-        }
-
-        // Evaluate asynchronously
-        void evaluateExpression(expressionAttr.value, scope).then((result) => {
-          if (result.value !== null) {
-            // Update marking: standard token consume/produce
-            setMarking((prev) => {
-              if (!isTransitionEnabled(transitionId, prev)) return prev
-              const next = new Map(prev)
-              for (const edge of inputEdges) {
-                next.set(edge.target_id, (next.get(edge.target_id) ?? 0) - edge.weight)
-              }
-              for (const edge of outputEdges) {
-                next.set(edge.target_id, (next.get(edge.target_id) ?? 0) + edge.weight)
-              }
-              return next
-            })
-            // Write computed result to all output places
-            setPlaceValues((prev) => {
-              const next = new Map(prev)
-              for (const edge of outputEdges) {
-                next.set(edge.target_id, result.value!)
-              }
-              return next
-            })
-          } else {
-            log.error('Expression evaluation error:', result.error)
-          }
-        })
-      } else {
-        // Standard PN firing
-        setMarking((prev) => {
-          if (!isTransitionEnabled(transitionId, prev)) return prev
-          const next = new Map(prev)
-          const inputEdges = graphData.edges.filter((e) => e.source_id === transitionId && e.name === 'has prior_state')
-          for (const edge of inputEdges) {
-            next.set(edge.target_id, (next.get(edge.target_id) ?? 0) - edge.weight)
-          }
-          const outputEdges = graphData.edges.filter((e) => e.source_id === transitionId && e.name === 'has post_state')
-          for (const edge of outputEdges) {
-            next.set(edge.target_id, (next.get(edge.target_id) ?? 0) + edge.weight)
-          }
-          return next
-        })
-      }
-    },
-    [graphData, isTransitionEnabled, placeValues]
+  // Calculating takes a moment, so the next click has to wait for the result of the last one
+  const runQueue = useRef<Promise<void>>(Promise.resolve())
+  const runRef = useRef({ model: runModel, state: runState })
+  runRef.current = { model: runModel, state: runState }
+  const change = useCallback((next: (model: RunModel, state: RunState) => RunResult | Promise<RunResult>) => {
+    const step = async () => {
+      const { model, state } = runRef.current
+      if (!model || !state) return
+      const result = await next(model, state)
+      if (runRef.current.model !== model) return
+      runRef.current = { model, state: result.state ?? state }
+      setRun({ model, state: result.state ?? state, news: result.news })
+    }
+    runQueue.current = runQueue.current.then(step).catch((error) => log.error('Running failed', error))
+  }, [])
+  const resetMarking = useCallback(
+    () =>
+      change((model) => ({
+        state: model.start,
+        news: model.kind === 'money' ? 'Balances before the first transaction. Click a transaction to record it.' : ''
+      })),
+    [change]
   )
-
-  // Petri net: reset marking to initial state
-  const resetMarking = useCallback(() => {
-    const initial = new Map<string, number>()
-    if (hasFunctions) {
-      const initialValues = new Map<string, number>()
-      for (const node of graphData.nodes) {
-        if (isTransitionRole(node.role)) continue
-        const valueAttr = graphData.attributes.find((a) => a.source_id === node.id && a.name.toLowerCase() === 'value')
-        if (valueAttr) {
-          const numVal = parseFloat(valueAttr.value)
-          if (!isNaN(numVal)) {
-            initialValues.set(node.id, numVal)
-            initial.set(node.id, 1)
-          } else {
-            initial.set(node.id, 0)
-          }
-        } else {
-          initial.set(node.id, priorStateNodeIds.has(node.id) ? 1 : 0)
-        }
-      }
-      setPlaceValues(initialValues)
-    } else {
-      for (const nodeId of priorStateNodeIds) {
-        const weight = maxPriorWeight.get(nodeId) ?? 1
-        initial.set(nodeId, tokenMultiplier * weight)
-      }
-      for (const nodeId of postStateNodeIds) {
-        if (!priorStateNodeIds.has(nodeId)) initial.set(nodeId, 0)
-      }
-    }
-    setMarking(initial)
-  }, [graphData, hasFunctions, priorStateNodeIds, postStateNodeIds, tokenMultiplier, maxPriorWeight])
-
-  // Evaluate all Function transitions in topological order
-  const evaluateAll = useCallback(async () => {
-    const functionNodes = graphData.nodes.filter((n) => n.role === 'Function')
-    if (functionNodes.length === 0) return
-
-    // Build adjacency: a Function depends on another if its input places are outputs of the other
-    const outputToFunction = new Map<string, string>() // placeId → functionId that produces it
-    for (const fn of functionNodes) {
-      const outEdges = graphData.edges.filter((e) => e.source_id === fn.id && e.name === 'has post_state')
-      for (const e of outEdges) outputToFunction.set(e.target_id, fn.id)
-    }
-
-    // Topological sort via Kahn's algorithm
-    const inDeg = new Map<string, number>()
-    const adj = new Map<string, string[]>()
-    for (const fn of functionNodes) {
-      inDeg.set(fn.id, 0)
-      adj.set(fn.id, [])
-    }
-    for (const fn of functionNodes) {
-      const inEdges = graphData.edges.filter((e) => e.source_id === fn.id && e.name === 'has prior_state')
-      for (const e of inEdges) {
-        const producer = outputToFunction.get(e.target_id)
-        if (producer && producer !== fn.id) {
-          adj.get(producer)!.push(fn.id)
-          inDeg.set(fn.id, (inDeg.get(fn.id) ?? 0) + 1)
-        }
-      }
-    }
-
-    const queue: string[] = []
-    for (const [id, deg] of inDeg) {
-      if (deg === 0) queue.push(id)
-    }
-
-    const sorted: string[] = []
-    while (queue.length > 0) {
-      const current = queue.shift()!
-      sorted.push(current)
-      for (const next of adj.get(current) ?? []) {
-        const newDeg = (inDeg.get(next) ?? 1) - 1
-        inDeg.set(next, newDeg)
-        if (newDeg === 0) queue.push(next)
-      }
-    }
-
-    // Fire each Function transition in order
-    let currentValues = new Map(placeValues)
-    let currentMarking = new Map(marking)
-
-    for (const fnId of sorted) {
-      const fn = graphData.nodes.find((n) => n.id === fnId)
-      if (!fn) continue
-
-      const exprAttr = graphData.attributes.find((a) => a.source_id === fnId && a.name.toLowerCase() === 'definition')
-      if (!exprAttr) continue
-
-      const inputEdges = graphData.edges.filter((e) => e.source_id === fnId && e.name === 'has prior_state')
-      const outputEdges = graphData.edges.filter((e) => e.source_id === fnId && e.name === 'has post_state')
-
-      // Build scope
-      const scope: Record<string, number> = {}
-      for (const edge of inputEdges) {
-        const inputNode = graphData.nodes.find((n) => n.id === edge.target_id)
-        if (inputNode) {
-          const val = currentValues.get(edge.target_id)
-          if (val !== undefined) {
-            scope[inputNode.base_name] = val
-            scope[edge.target_id] = val
-          } else {
-            const valAttr = graphData.attributes.find(
-              (a) => a.source_id === edge.target_id && a.name.toLowerCase() === 'value'
-            )
-            if (valAttr) {
-              const numVal = parseFloat(valAttr.value)
-              if (!isNaN(numVal)) {
-                scope[inputNode.base_name] = numVal
-                scope[edge.target_id] = numVal
-              }
-            }
-          }
-        }
-      }
-
-      // Add abbreviation aliases
-      for (const [abbrev, info] of Object.entries(graphData.abbreviations)) {
-        const nodeVal = currentValues.get(info.nodeId)
-        if (nodeVal !== undefined) {
-          scope[abbrev] = nodeVal
-        } else {
-          const valAttr = graphData.attributes.find((a) => a.source_id === info.nodeId && a.name === info.fullName)
-          if (valAttr) {
-            const numVal = parseFloat(valAttr.value)
-            if (!isNaN(numVal)) scope[abbrev] = numVal
-          }
-        }
-      }
-
-      const result = await evaluateExpression(exprAttr.value, scope)
-      if (result.value !== null) {
-        // Update token flow
-        for (const edge of inputEdges) {
-          currentMarking.set(edge.target_id, (currentMarking.get(edge.target_id) ?? 0) - edge.weight)
-        }
-        for (const edge of outputEdges) {
-          currentMarking.set(edge.target_id, (currentMarking.get(edge.target_id) ?? 0) + edge.weight)
-          currentValues.set(edge.target_id, result.value)
-        }
-      }
-    }
-
-    setMarking(new Map(currentMarking))
-    setPlaceValues(new Map(currentValues))
-  }, [graphData, placeValues, marking])
-
-  // Check if any transition is enabled (for deadlock detection)
-  const hasEnabledTransition = useMemo(() => {
-    if (graphMode !== 'petri-net') return true
-    return graphData.nodes.some((n) => isTransitionRole(n.role) && isTransitionEnabled(n.id, marking))
-  }, [graphData, graphMode, marking, isTransitionEnabled])
+  const runEverything = useCallback(() => change(runAll), [change])
 
   // Accounting: validate that debits == credits per transaction
   const unbalancedTransactions = useMemo(() => {
@@ -975,10 +661,11 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     error: libLoadingError,
     loading: isLibLoading
   } = useAsync(async () => {
-    const [cyModule, elkModule, svgModule] = await Promise.all([
+    const [cyModule, elkModule, svgModule, layoutModule] = await Promise.all([
       import('cytoscape'),
       import('cytoscape-elk'),
-      import('cytoscape-svg')
+      import('cytoscape-svg'),
+      import('./layout/place-boxes')
     ])
     const cy = cyModule.default
     const elk = elkModule.default
@@ -991,7 +678,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     } catch {
       // cytoscape-svg may not have a default export in all builds
     }
-    return cy
+    return { cytoscape: cy, placeBoxes: layoutModule.placeBoxes }
   }, [])
 
   // Build ELK layout config based on graph mode
@@ -1087,133 +774,95 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     }
   }, [graphMode, hasCycle, showContainment])
 
+  // The graph is built once and then changed in place. These let it see the newest values without building it again.
+  const shownAmount = (place: string) => (runModel && runState ? amountText(runModel, runState, place, currencySymbol) : '')
+  const latest = useRef({ marking, shownAmount, layoutOverride, tap: (_: string) => {} })
+  latest.current = {
+    marking,
+    shownAmount,
+    layoutOverride,
+    tap: (id) => {
+      if (runModel?.places.has(id)) return change((model, state) => addMore(model, state, id))
+      if (!runModel?.processes.includes(id)) return
+      change(async (model, state) => {
+        // All transactions are recorded at first, so the first click starts again with this one
+        const isOver = model.kind === 'money' && state.done.size === model.processes.length
+        const result = await runOnce(model, isOver ? model.start : state, id)
+        if (result.state && cyRef.current) showFlow(cyRef.current, id)
+        return result
+      })
+    }
+  }
+  const lastPlaces = useRef<Positions>(new Map())
+  const placeAgain = useRef<() => void>(() => {})
+
   // Render Cytoscape graph
   useEffect(() => {
     if (!containerRef.current || !cytoscapeModules || !inMemoryGraph) return
 
-    const cytoscape = cytoscapeModules
+    const { cytoscape, placeBoxes } = cytoscapeModules
     const isPetriNet = graphMode === 'petri-net'
+    const hasOwnLayout = isPetriNet || (graphMode === 'concept-map' && !showContainment)
+    const container = containerRef.current
+    const screen = {
+      width: Math.max(1, container.clientWidth - 60),
+      height: Math.max(1, container.clientHeight - TOOLBAR - 50)
+    }
+    const isTall = screen.width < screen.height
+    const frames = isPetriNet ? framesOf(inMemoryGraph.nodes, inMemoryGraph.edges) : []
+    // In a process map, lines from everything to its type would hide the process
+    const types = isPetriNet ? onlyTypes(code, inMemoryGraph.nodes) : new Set<string>()
+    const shownNodes = inMemoryGraph.nodes.filter((n) => !types.has(n.id))
 
     // Build node elements
     const cyNodes: cytoscape.ElementDefinition[] = []
 
     if (isPetriNet) {
-      // --- Petri net node building: compute all assignments first, then create elements ---
-
-      // 1. Identify transition IDs and prepare group ID templates
-      const transitionIds: string[] = []
-      for (const node of inMemoryGraph.nodes) {
-        if (isTransitionRole(node.role)) transitionIds.push(node.id)
-      }
-
-      // 2. Build a map: for each place, track which transition+role (prior/post) it belongs to.
-      //    A place shared across transitions gets assigned to the first transition where it
-      //    appears, preferring the role (prior vs post) from that first edge.
-      const placeAssignment = new Map<string, { transId: string; role: 'prior' | 'post' }>()
-      for (const edge of graphData.edges) {
-        if (edge.name !== 'has prior_state' && edge.name !== 'has post_state') continue
-        if (placeAssignment.has(edge.target_id)) continue
-        const role = edge.name === 'has prior_state' ? 'prior' : 'post'
-        placeAssignment.set(edge.target_id, { transId: edge.source_id, role })
-      }
-
-      // 3. Auxiliary nodes: trace non-Petri edges to find a connected place's group
-      const auxiliaryAssignment = new Map<string, { transId: string; role: 'prior' | 'post' }>()
-      for (const edge of inMemoryGraph.edges) {
-        if (edge.name === 'has prior_state' || edge.name === 'has post_state') continue
-        const sourcePlace = placeAssignment.get(edge.source_id)
-        const targetPlace = placeAssignment.get(edge.target_id)
-        if (sourcePlace && !placeAssignment.has(edge.target_id) && !auxiliaryAssignment.has(edge.target_id)) {
-          auxiliaryAssignment.set(edge.target_id, sourcePlace)
-        }
-        if (targetPlace && !placeAssignment.has(edge.source_id) && !auxiliaryAssignment.has(edge.source_id)) {
-          auxiliaryAssignment.set(edge.source_id, targetPlace)
-        }
-      }
-
-      // 4. Determine which groups actually have members
-      const groupMembers = new Map<string, number>()
-      for (const [, assignment] of placeAssignment) {
-        const groupId = `${assignment.role}-group-${assignment.transId}`
-        groupMembers.set(groupId, (groupMembers.get(groupId) ?? 0) + 1)
-      }
-      for (const [, assignment] of auxiliaryAssignment) {
-        const groupId = `${assignment.role}-group-${assignment.transId}`
-        groupMembers.set(groupId, (groupMembers.get(groupId) ?? 0) + 1)
-      }
-
-      // 5. Only create compound groups that have at least one member
-      const priorGroupLabel = isAccountingMode ? 'Credits' : 'Inputs'
-      const postGroupLabel = isAccountingMode ? 'Debits' : 'Outputs'
-      for (const transId of transitionIds) {
-        const priorGroupId = `prior-group-${transId}`
-        const postGroupId = `post-group-${transId}`
-        if (groupMembers.has(priorGroupId)) {
-          cyNodes.push({ data: { id: priorGroupId, label: priorGroupLabel, groupType: 'prior' } })
-        }
-        if (groupMembers.has(postGroupId)) {
-          cyNodes.push({ data: { id: postGroupId, label: postGroupLabel, groupType: 'post' } })
-        }
-      }
-
-      // 6. Create node elements
-      for (const node of inMemoryGraph.nodes) {
+      const places = new Set(frames.flatMap((f) => f.members))
+      const linked = new Set(
+        inMemoryGraph.edges.filter((e) => !types.has(e.target_id)).flatMap((e) => [e.source_id, e.target_id])
+      )
+      for (const node of shownNodes) {
         if (isTransitionRole(node.role)) {
-          const isFn = node.role === 'Function'
-          const exprAttr = isFn
-            ? graphData.attributes.find((a) => a.source_id === node.id && a.name.toLowerCase() === 'definition')
-            : null
+          const isFunction = node.role === 'Function'
+          const definition =
+            isFunction &&
+            graphData.attributes.find((a) => a.source_id === node.id && a.name.toLowerCase() === 'definition')
+          const name = wrap(node.name, 16) + (definition ? `\n${wrap(`f(x) = ${definition.value}`)}` : '')
+          cyNodes.push({ data: { id: node.id, type: 'pn-transition', isFunction, ...barData(name, isTall) } })
+        } else if (places.has(node.id)) {
+          const amount = latest.current.marking.get(node.id) ?? 0
           cyNodes.push({
             data: {
               id: node.id,
-              label: isFn && exprAttr ? `${node.name}\nf(x) = ${exprAttr.value}` : node.name,
-              type: 'pn-transition',
-              isFunction: isFn,
-              partition: 1,
-              enabled: isTransitionEnabled(node.id, marking)
-            }
-          })
-        } else if (placeAssignment.has(node.id)) {
-          const assignment = placeAssignment.get(node.id)!
-          const groupId = `${assignment.role}-group-${assignment.transId}`
-          const hasGroup = groupMembers.has(groupId)
-          const isPrior = assignment.role === 'prior'
-          const tokens =
-            marking.get(node.id) ??
-            (isPrior ? (isAccountingMode ? 0 : tokenMultiplier * (maxPriorWeight.get(node.id) ?? 1)) : 0)
-          cyNodes.push({
-            data: {
-              id: node.id,
-              label: node.name,
-              displayLabel: placeDisplayLabel(
-                node.name,
-                tokens,
-                isAccountingMode,
-                currencySymbol,
-                placeValues.get(node.id)
-              ),
               type: 'pn-place',
-              tokenCount: tokens,
-              computedValue: placeValues.get(node.id) ?? null,
-              partition: isPrior ? 0 : 2,
-              ...(hasGroup && { parent: groupId })
+              ...placeData(wrap(node.name), latest.current.shownAmount(node.id), amount)
             }
           })
         } else {
-          // Auxiliary or orphan node
-          const auxAssignment = auxiliaryAssignment.get(node.id)
-          const parentGroupId = auxAssignment ? `${auxAssignment.role}-group-${auxAssignment.transId}` : undefined
-          const hasParent = parentGroupId && groupMembers.has(parentGroupId)
+          const label = wrap(node.name)
+          const size = measure(label, NODE_FONT)
+          const [w, h] = [size.w + 28, size.h + 18]
           cyNodes.push({
             data: {
               id: node.id,
-              label: node.name,
-              type: hasParent ? 'polynode' : 'pn-orphan',
+              label,
+              type: linked.has(node.id) ? 'polynode' : 'pn-orphan',
+              kind: 'thing',
               hasMorphs: node.morphs.length > 1,
-              ...(hasParent && { parent: parentGroupId })
+              w,
+              h,
+              boxW: w,
+              boxH: h
             }
           })
         }
+      }
+      const boxOf = new Map<string, Box>(
+        cyNodes.map(({ data }) => [data.id!, { id: data.id!, w: data.boxW, h: data.boxH }])
+      )
+      for (const frame of frames) {
+        cyNodes.push({ data: frameData(frame, frame.members.map((m) => boxOf.get(m)!), isTall) })
       }
     } else {
       // Concept map / mindmap mode — original behavior
@@ -1275,7 +924,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
         cyNodes.push({
           data: {
             id: node.id,
-            label: nodeLabel,
+            ...(hasOwnLayout ? { ...conceptBox(nodeLabel), kind: 'thing' } : { label: nodeLabel }),
             type: 'polynode',
             hasMorphs: node.morphs.length > 1,
             hasQuantifier: !!node.quantifier,
@@ -1288,7 +937,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     }
 
     // Build edge elements
-    const nodeIds = new Set(inMemoryGraph.nodes.map((n) => n.id))
+    const nodeIds = new Set(shownNodes.map((n) => n.id))
     const cyEdges: cytoscape.ElementDefinition[] = []
 
     for (const edge of inMemoryGraph.edges) {
@@ -1299,34 +948,30 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
 
       if (isPetriNet && edge.name === 'has prior_state') {
         // Reverse direction: place → transition (for correct LR flow)
-        const arcLabel = isAccountingMode
-          ? `${currencySymbol}${edge.weight.toFixed(2)}`
-          : edge.weight > 1
-            ? circledNumber(edge.weight)
-            : ''
+        const arcLabel = arcText(edge.weight, isAccountingMode ? currencySymbol : undefined)
         cyEdges.push({
           data: {
             id: edge.id,
             source: edge.target_id,
             target: edge.source_id,
             label: arcLabel,
-            edgeType: 'prior_state'
+            edgeType: 'prior_state',
+            isArc: true,
+            flow: 'in'
           }
         })
       } else if (isPetriNet && edge.name === 'has post_state') {
         // Direction already correct: transition → place
-        const arcLabel = isAccountingMode
-          ? `${currencySymbol}${edge.weight.toFixed(2)}`
-          : edge.weight > 1
-            ? circledNumber(edge.weight)
-            : ''
+        const arcLabel = arcText(edge.weight, isAccountingMode ? currencySymbol : undefined)
         cyEdges.push({
           data: {
             id: edge.id,
             source: edge.source_id,
             target: edge.target_id,
             label: arcLabel,
-            edgeType: 'post_state'
+            edgeType: 'post_state',
+            isArc: true,
+            flow: 'out'
           }
         })
       } else {
@@ -1535,185 +1180,38 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
       }
     }
 
+    if (hasOwnLayout) {
+      // Labels lie flat on the middle of the links
+      graphStyles.push({
+        selector: 'edge',
+        style: {
+          'text-rotation': 'none',
+          'text-margin-y': 0,
+          'text-wrap': 'wrap',
+          'text-background-color': dark ? '#212529' : '#ffffff',
+          'text-background-opacity': 1,
+          'text-background-padding': '2px',
+          'control-point-step-size': 70,
+          'font-size': LINK_FONT
+        }
+      })
+      graphStyles.push({
+        selector: 'node[kind = "thing"]',
+        style: {
+          width: 'data(w)',
+          height: 'data(h)',
+          padding: '0px',
+          'font-family': isPetriNet ? FONT : CONCEPT_FONT,
+          'font-size': NODE_FONT,
+          'line-height': LINE_HEIGHT - 0.15,
+          'text-wrap': 'wrap',
+          'text-max-width': '1000px'
+        }
+      })
+    }
     if (isPetriNet) {
       graphStyles.push(
-        // Place nodes (rounded rectangles — consistent with concept map style)
-        {
-          selector: 'node[type="pn-place"]',
-          style: {
-            shape: 'round-rectangle',
-            'background-color': dark ? '#1e293b' : '#ffffff',
-            'border-width': 3,
-            'border-color': dark ? '#94a3b8' : '#334155',
-            label: 'data(displayLabel)',
-            color: dark ? '#e2e8f0' : '#1e293b',
-            'text-valign': 'center',
-            'text-halign': 'center',
-            'font-size': '11px',
-            'text-wrap': 'wrap',
-            'text-max-width': '120px',
-            width: 'label',
-            height: 'label',
-            padding: '10px'
-          }
-        },
-        // Place with tokens — solid border
-        {
-          selector: 'node[type="pn-place"][tokenCount > 0]',
-          style: {
-            'border-color': dark ? '#94a3b8' : '#334155',
-            'border-width': 3
-          }
-        },
-        // Empty place — dashed, muted
-        {
-          selector: 'node[type="pn-place"][tokenCount = 0]',
-          style: {
-            'background-color': dark ? '#0f172a' : '#f1f5f9',
-            'border-style': 'dashed',
-            color: dark ? '#64748b' : '#475569'
-          }
-        },
-        // Transition bar
-        {
-          selector: 'node[type="pn-transition"]',
-          style: {
-            shape: 'rectangle',
-            width: 15,
-            height: 60,
-            'background-color': dark ? '#94a3b8' : '#1e293b',
-            'border-width': 0,
-            label: 'data(label)',
-            color: dark ? '#e2e8f0' : '#1e293b',
-            'text-valign': 'bottom',
-            'text-margin-y': 8,
-            'font-size': '10px',
-            'text-wrap': 'wrap',
-            'text-max-width': '100px'
-          }
-        },
-        // Enabled transition (green)
-        {
-          selector: 'node[type="pn-transition"][?enabled]',
-          style: {
-            'background-color': '#16a34a',
-            'border-width': 2,
-            'border-color': '#15803d'
-          }
-        },
-        // Disabled transition
-        {
-          selector: 'node[type="pn-transition"][!enabled]',
-          style: {
-            'background-color': dark ? '#94a3b8' : '#64748b'
-          }
-        },
-        // Function transition — wider bar with expression label
-        {
-          selector: 'node[type="pn-transition"][?isFunction]',
-          style: {
-            width: 30,
-            height: 50,
-            shape: 'round-rectangle',
-            'background-color': '#7c3aed',
-            'border-width': 2,
-            'border-color': '#6d28d9',
-            'font-size': '9px',
-            'text-max-width': '120px'
-          }
-        },
-        // Enabled Function transition
-        {
-          selector: 'node[type="pn-transition"][?isFunction][?enabled]',
-          style: {
-            'background-color': '#7c3aed',
-            'border-color': '#5b21b6'
-          }
-        },
-        // Computed value badge on place nodes
-        {
-          selector: 'node[type="pn-place"][computedValue]',
-          style: {
-            'border-color': dark ? '#60a5fa' : '#2563eb',
-            'border-width': 3,
-            'background-color': dark ? '#1e3a5f' : '#eff6ff'
-          }
-        },
-        // Compound group: prior states
-        {
-          selector: ':parent[groupType="prior"]',
-          style: {
-            'background-color': dark ? '#1e3a5f' : '#dbeafe',
-            'background-opacity': dark ? 0.5 : 0.4,
-            'border-width': 2,
-            'border-color': dark ? '#3b82f6' : '#93c5fd',
-            'border-style': 'dashed',
-            padding: '20px',
-            shape: 'round-rectangle',
-            'text-valign': 'top',
-            'text-halign': 'center',
-            'font-size': '10px',
-            color: dark ? '#93c5fd' : '#1e3a8a',
-            label: 'data(label)'
-          }
-        },
-        // Compound group: post states
-        {
-          selector: ':parent[groupType="post"]',
-          style: {
-            'background-color': dark ? '#14532d' : '#dcfce7',
-            'background-opacity': dark ? 0.5 : 0.4,
-            'border-width': 2,
-            'border-color': dark ? '#22c55e' : '#86efac',
-            'border-style': 'dashed',
-            padding: '20px',
-            shape: 'round-rectangle',
-            'text-valign': 'top',
-            'text-halign': 'center',
-            'font-size': '10px',
-            color: dark ? '#86efac' : '#14532d',
-            label: 'data(label)'
-          }
-        },
-        // Input arcs (place → transition) — blue
-        {
-          selector: 'edge[edgeType="prior_state"]',
-          style: {
-            'line-color': dark ? '#60a5fa' : '#3b82f6',
-            'target-arrow-color': dark ? '#93c5fd' : '#2563eb',
-            'target-arrow-shape': 'triangle',
-            width: 3,
-            'curve-style': 'bezier',
-            label: 'data(label)',
-            'font-size': '14px',
-            color: dark ? '#93c5fd' : '#1e3a8a',
-            'text-background-color': dark ? '#1e293b' : '#ffffff',
-            'text-background-opacity': 0.8,
-            'text-background-padding': '2px',
-            'text-rotation': 'autorotate',
-            'text-margin-y': -10
-          }
-        },
-        // Output arcs (transition → place) — green
-        {
-          selector: 'edge[edgeType="post_state"]',
-          style: {
-            'line-color': dark ? '#4ade80' : '#22c55e',
-            'target-arrow-color': dark ? '#86efac' : '#16a34a',
-            'target-arrow-shape': 'triangle',
-            width: 3,
-            'curve-style': 'bezier',
-            label: 'data(label)',
-            'font-size': '14px',
-            color: dark ? '#86efac' : '#14532d',
-            'text-background-color': dark ? '#1e293b' : '#ffffff',
-            'text-background-opacity': 0.8,
-            'text-background-padding': '2px',
-            'text-rotation': 'autorotate',
-            'text-margin-y': -10
-          }
-        },
-        // Orphan nodes — sharp rectangles to signal unaffiliated status
+        // Not linked to anything
         {
           selector: 'node[type="pn-orphan"]',
           style: {
@@ -1725,15 +1223,13 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
             label: 'data(label)',
             color: dark ? '#cbd5e1' : '#334155',
             'text-valign': 'center',
-            'text-halign': 'center',
-            'font-size': '10px',
-            'text-wrap': 'wrap',
-            'text-max-width': '100px',
-            width: 'label',
-            height: 'label',
-            padding: '8px'
+            'text-halign': 'center'
           }
-        }
+        },
+        ...processStyles(dark),
+        { selector: 'node:selected', style: { 'border-color': '#f97316', 'border-width': 3 } },
+        { selector: 'node.chosen', style: { 'border-color': '#d1495b', 'border-width': 3.5 } },
+        { selector: 'edge.chosen', style: { 'line-color': '#d1495b', 'target-arrow-color': '#d1495b', width: 3 } }
       )
     }
 
@@ -1741,46 +1237,130 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
       container: containerRef.current,
       elements: [...cyNodes, ...cyEdges],
       style: graphStyles,
-      layout: layoutConfig as cytoscape.LayoutOptions,
+      layout: hasOwnLayout ? { name: 'preset' } : (layoutConfig as cytoscape.LayoutOptions),
       userZoomingEnabled: graphInteractionEnabled,
       userPanningEnabled: graphInteractionEnabled,
       boxSelectionEnabled: false
     })
 
-    // After layout completes, add inferred edges and fit
+    // Conclusions come after the layout, so that only stated links decide about the places
+    const addInferred = () => {
+      const missing = inferredCyEdges.filter((e) => cy.$id(e.data.id!).empty())
+      if (missing.length > 0) cy.add(missing)
+    }
     cy.on('layoutstop', () => {
-      if (inferredCyEdges.length > 0) {
-        cy.add(inferredCyEdges)
-      }
+      addInferred()
       cy.fit(undefined, 50)
     })
 
-    // Tap handlers
-    if (isPetriNet) {
-      // Click enabled transition to fire it
-      cy.on('tap', 'node[type="pn-transition"]', (evt) => {
-        const nodeId = evt.target.id()
-        if (!isAccountingMode && evt.target.data('enabled')) {
-          fireTransition(nodeId)
-        }
-        setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
+    connectFrames(cy)
+    // On a touch screen, a finger on a frame has to scroll the page
+    if (window.matchMedia('(pointer: coarse)').matches) cy.nodes('[kind = "frame"]').ungrabify()
+
+    const place = async () => {
+      resetFrames(cy)
+      const boxes: Box[] = cy.nodes(THINGS).map((n) => ({
+        id: n.id(),
+        w: n.data('boxW'),
+        h: n.data('boxH'),
+        dx: n.data('dx'),
+        dy: n.data('dy')
+      }))
+      const links = cy.edges('[edgeType != "inferred"]').map((e) => {
+        const label = e.data('label') as string
+        const size = label ? measure(label, LINK_FONT) : { w: -8, h: -4 }
+        return { id: e.id(), source: e.source().id(), target: e.target().id(), w: size.w + 8, h: size.h + 4 }
       })
-      // Click place to select it
-      cy.on('tap', 'node[type="pn-place"]', (evt) => {
-        const nodeId = evt.target.id()
-        setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
+
+      // What was there before stays visible and glides to its new place
+      const old = lastPlaces.current
+      const things = cy.nodes(THINGS)
+      const isGliding =
+        things.filter((n) => old.has(n.id())).length > things.length / 2 &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (isGliding) {
+        cy.nodes().positions((n) => {
+          const friend = n.neighborhood('node').map((other) => old.get(other.id())).find(Boolean)
+          return { ...(old.get(n.id()) ?? friend ?? [...old.values()][0]) }
+        })
+        cy.fit(undefined, 50)
+      } else container.style.visibility = 'hidden'
+
+      let places: Positions
+      try {
+        places = await placeBoxes(boxes, links, frames, screen)
+      } catch (error) {
+        log.error('Layout failed', error)
+        container.style.visibility = ''
+        cy.layout({ name: 'grid' }).run()
+        return
+      }
+      container.style.visibility = ''
+      if (cy.destroyed()) return
+      lastPlaces.current = places
+      const rects = [
+        ...boxes,
+        ...cy.nodes('[kind = "frame"]').map((n) => ({ id: n.id(), w: n.data('w'), h: n.data('h'), dx: 0, dy: 0 }))
+      ].map((b) => {
+        const p = places.get(b.id)!
+        const [x, y] = [p.x + (b.dx ?? 0), p.y + (b.dy ?? 0)]
+        return [x - b.w / 2, y - b.h / 2, x + b.w / 2, y + b.h / 2]
       })
-      // Click auxiliary/orphan nodes to select
-      cy.on('tap', 'node[type="polynode"], node[type="pn-orphan"]', (evt) => {
-        const nodeId = evt.target.id()
-        setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
+      if (rects.length === 0) return
+      const [x1, y1] = [0, 1].map((i) => Math.min(...rects.map((rect) => rect[i])))
+      const [x2, y2] = [2, 3].map((i) => Math.max(...rects.map((rect) => rect[i])))
+      const zoom = Math.min(1.15, screen.width / (x2 - x1), screen.height / (y2 - y1))
+      const view = {
+        zoom,
+        pan: { x: (cy.width() - zoom * (x1 + x2)) / 2, y: (cy.height() + TOOLBAR - zoom * (y1 + y2)) / 2 }
+      }
+      addInferred()
+      if (!isGliding) {
+        cy.nodes().positions((n) => ({ ...places.get(n.id())! }))
+        cy.viewport(view)
+        return
+      }
+      cy.nodes('[kind != "token"]').forEach((n) => {
+        n.animate({ position: { ...places.get(n.id())! } }, { duration: 500, easing: 'ease-in-out-cubic' })
       })
-    } else {
-      cy.on('tap', 'node', (evt) => {
-        const nodeId = evt.target.id()
-        setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
-      })
+      cy.animate(view, { duration: 500, easing: 'ease-in-out-cubic' })
     }
+
+    placeAgain.current = () => {
+      const name = latest.current.layoutOverride
+      // Other layouts know nothing about frames
+      cy.nodes('[kind = "frame"]').style('display', name ? 'none' : 'element')
+      if (!name && hasOwnLayout) return void place()
+      const options = name
+        ? {
+            name,
+            animate: false,
+            padding: 24,
+            nodeDimensionsIncludeLabels: true,
+            ...(name === 'breadthfirst' ? { directed: true, spacingFactor: 1.2 } : {})
+          }
+        : layoutConfig
+      try {
+        cy.nodes(THINGS).union(cy.edges()).layout(options as cytoscape.LayoutOptions).run()
+      } catch (error) {
+        log.error('Layout failed', error)
+      }
+    }
+    if (hasOwnLayout || latest.current.layoutOverride) placeAgain.current()
+
+    // Tap handlers
+    cy.on('tap', THINGS, (evt) => {
+      const nodeId = evt.target.id()
+      const canChange = ['process', 'place'].includes(evt.target.data('kind'))
+      latest.current.tap(nodeId)
+      setSelectedEdgeId(null)
+      // Each tap runs something or adds more of it, so a second tap mustn't close the details
+      setSelectedNodeId((prev) => (prev === nodeId && !canChange ? null : nodeId))
+    })
+    cy.on('tap', 'edge[edgeType != "inferred"]', (evt) => {
+      setSelectedNodeId(null)
+      setSelectedEdgeId(evt.target.id())
+    })
 
     // Click inferred edge to highlight its proof path
     cy.on('tap', 'edge[edgeType="inferred"]', (evt) => {
@@ -1797,8 +1377,9 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     })
 
     cy.on('tap', (evt) => {
-      if (evt.target === cy) {
+      if (isEmptySpace(cy, evt.target)) {
         setSelectedNodeId(null)
+        setSelectedEdgeId(null)
         // Clear proof highlights
         cy.edges().removeClass('proof-highlight')
         setHighlightedProofPath(null)
@@ -1817,12 +1398,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     inMemoryGraph,
     graphMode,
     layoutConfig,
-    marking,
-    placeValues,
-    priorStateNodeIds,
-    postStateNodeIds,
-    isTransitionEnabled,
-    fireTransition,
+    code,
     graphData,
     isAccountingMode,
     currencySymbol,
@@ -1832,61 +1408,65 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     explicitOnly
   ])
 
-  // Apply the toolbar's layout-override dropdown to the live instance. Null
-  // re-runs the mode-derived default layout.
+  // The layout that was chosen in the toolbar
+  const isFirstLayout = useRef(true)
+  useEffect(() => {
+    if (!isFirstLayout.current) placeAgain.current()
+    isFirstLayout.current = false
+  }, [layoutOverride])
+
+  // The sentences that say something about the selected node or link
+  const selectedLines = useMemo(() => {
+    if (selectedNodeId) {
+      const { own, mentions } = getLinesOfNode(code, selectedNodeId)
+      return [...own, ...mentions].sort((a, b) => a - b)
+    }
+    const edge = selectedEdgeId && graphData.edges.find((e) => e.id === selectedEdgeId)
+    return edge ? getLinesOfRelation(code, edge) : []
+  }, [code, graphData, selectedEdgeId, selectedNodeId])
+  const codeLines = useMemo(() => code.split('\n'), [code])
+  const selectLines = useRef(onSelectLines)
+  selectLines.current = onSelectLines
+  const hadLines = useRef(false)
+  useEffect(() => {
+    // Other graphs on the page may have a selection, so this one stays quiet until it has one
+    if (selectedLines.length > 0 || hadLines.current) selectLines.current?.(selectedLines)
+    hadLines.current = selectedLines.length > 0
+  }, [selectedLines])
   useEffect(() => {
     const cy = cyRef.current
     if (!cy) return
-    const opts = layoutOverride
-      ? ({
-          name: layoutOverride,
-          animate: false,
-          padding: 24,
-          nodeDimensionsIncludeLabels: true,
-          ...(layoutOverride === 'breadthfirst' ? { directed: true, spacingFactor: 1.2 } : {})
-        } as cytoscape.LayoutOptions)
-      : (layoutConfig as cytoscape.LayoutOptions)
-    try {
-      cy.layout(opts).run()
-    } catch (error) {
-      log.error('Layout override failed', error)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layoutOverride])
+    cy.elements().removeClass('chosen')
+    const id = selectedNodeId ?? selectedEdgeId
+    if (id) cy.$id(id).addClass('chosen')
+  }, [selectedNodeId, selectedEdgeId, inMemoryGraph, cytoscapeModules, layoutConfig])
 
-  // Update Cytoscape node data when marking or placeValues change (without full re-render)
+  // Running a process only changes amounts and colours, everything stays in its place
   useEffect(() => {
-    if (!cyRef.current || graphMode !== 'petri-net') return
-    for (const [placeId, count] of marking) {
-      const node = cyRef.current.$id(placeId)
-      if (node.length) {
-        node.data('tokenCount', count)
-        node.data('computedValue', placeValues.get(placeId) ?? null)
-        node.data(
-          'displayLabel',
-          placeDisplayLabel(node.data('label'), count, isAccountingMode, currencySymbol, placeValues.get(placeId))
-        )
-      }
-    }
-    // Also update places that only have value changes (not in marking)
-    for (const [placeId, val] of placeValues) {
-      const node = cyRef.current.$id(placeId)
-      if (node.length) {
-        node.data('computedValue', val)
-        const count = marking.get(placeId) ?? 0
-        node.data('displayLabel', placeDisplayLabel(node.data('label'), count, isAccountingMode, currencySymbol, val))
-      }
-    }
-    for (const node of graphData.nodes) {
-      if (isTransitionRole(node.role)) {
-        const enabled = isTransitionEnabled(node.id, marking)
-        const cyNode = cyRef.current.$id(node.id)
-        if (cyNode.length) {
-          cyNode.data('enabled', enabled)
-        }
-      }
-    }
-  }, [marking, placeValues, graphMode, graphData, isTransitionEnabled, isAccountingMode, currencySymbol])
+    const cy = cyRef.current
+    if (!cy || graphMode !== 'petri-net') return
+    cy.batch(() => {
+      cy.nodes('[kind = "place"]').forEach((node) => {
+        const amount = marking.get(node.id()) ?? 0
+        const label = `${node.data('plain')}\n${latest.current.shownAmount(node.id())}`
+        const w = Math.max(node.data('w'), measure(label, NODE_FONT).w + 24)
+        node.data({ label, w, amount })
+      })
+      cy.nodes('[kind = "process"]').forEach((node) => {
+        node.toggleClass('ready', !!runModel && !!runState && canRun(runModel, runState, node.id()))
+      })
+    })
+    // inMemoryGraph and the others also build the graph again
+  }, [
+    marking,
+    runModel,
+    runState,
+    graphMode,
+    currencySymbol,
+    inMemoryGraph,
+    cytoscapeModules,
+    layoutConfig
+  ])
 
   // Handle morph change (concept map mode). Record the selection; the
   // morphFilteredGraph memo re-filters edges/attributes, inference re-runs over
@@ -2099,16 +1679,6 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
           </div>
         )}
 
-        {isAccountingMode && marking.size > 0 && (
-          <div className={`${styles['deadlock-banner']} d-print-none`}>
-            Balances reflect all transactions in this block
-          </div>
-        )}
-
-        {isPetriNet && !isAccountingMode && !hasEnabledTransition && marking.size > 0 && (
-          <div className={`${styles['deadlock-banner']} d-print-none`}>Deadlock: no transition can fire</div>
-        )}
-
         {isAccountingMode && unbalancedTransactions.length > 0 && (
           <div className={`${styles['warning-banner']} d-print-none`}>
             <details open>
@@ -2143,13 +1713,17 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
               />
             </>
           )}
-          {isPetriNet && !isAccountingMode && (
-            <button onClick={resetMarking} title='Reset token marking to initial state'>
+          {runModel && (
+            <button
+              onClick={resetMarking}
+              title={isAccountingMode ? 'Start before the first transaction' : 'Start again'}>
               <IconReset size={14} />
             </button>
           )}
-          {isPetriNet && hasFunctions && (
-            <button onClick={() => void evaluateAll()} title='Evaluate all Function transitions in order'>
+          {runModel && runModel.kind !== 'amounts' && (
+            <button
+              onClick={runEverything}
+              title={isAccountingMode ? 'Record all transactions' : 'Evaluate all: calculate everything in order'}>
               <IconEvalAll size={14} />
             </button>
           )}
@@ -2253,6 +1827,12 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
           className={styles['graph-canvas']}
           style={{ display: showSource ? 'none' : undefined }}
         />
+        <div className={`${styles['graph-footer']} d-print-none`}>
+        {runModel && (
+          <p role='status' className={styles['run-news']} style={{ display: showSource ? 'none' : undefined }}>
+            {news || (canRunAnything ? 'Click a process to run it. Click anything else to add more of it.' : 'Nothing can run now. Click a thing to add more of it.')}
+          </p>
+        )}
         {canvasUrl && (
           <div className={`${styles['canvas-link']} d-print-none`}>
             <a
@@ -2264,6 +1844,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
             </a>
           </div>
         )}
+        </div>
 
         {printImage && (
           <div className={styles['print-snapshot']}>
@@ -2351,6 +1932,13 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
 
             {selectedNode.description && <div className={styles['node-description']}>{selectedNode.description}</div>}
 
+            {selectedLines.length > 0 && (
+              <div className={styles['written-as']}>
+                <span>In the text:</span>
+                <pre>{selectedLines.map((l) => codeLines[l]?.trim()).join('\n')}</pre>
+              </div>
+            )}
+
             {/* Petri net transition / accounting transaction detail */}
             {isPetriNet && selectedNodeData.transitionData && (
               <div className={styles['transition-panel']}>
@@ -2401,19 +1989,17 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
                     ))}
                   </div>
                 </div>
-                {!isAccountingMode && (
-                  <div className={styles['transition-buttons']}>
-                    <button
-                      className={styles['simulate-button']}
-                      onClick={() => fireTransition(selectedNode.id)}
-                      disabled={!isTransitionEnabled(selectedNode.id, marking)}>
-                      Fire Transition
-                    </button>
-                    <button className={styles['reset-button']} onClick={resetMarking}>
-                      Reset
-                    </button>
-                  </div>
-                )}
+                <div className={styles['transition-buttons']}>
+                  <button
+                    className={styles['simulate-button']}
+                    onClick={() => latest.current.tap(selectedNode.id)}
+                    disabled={!runModel || !runState || !(isAllRecorded || canRun(runModel, runState, selectedNode.id))}>
+                    {isAccountingMode ? 'Record' : selectedNode.role === 'Function' ? 'Calculate' : 'Fire Transition'}
+                  </button>
+                  <button className={styles['reset-button']} onClick={resetMarking}>
+                    Reset
+                  </button>
+                </div>
               </div>
             )}
 
@@ -2581,18 +2167,19 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
               </thead>
               <tbody>
                 {graphData.nodes
-                  .filter((n) => !isTransitionRole(n.role))
+                  .filter((n) => marking.has(n.id))
                   .map((n) => {
                     const balance = marking.get(n.id) ?? 0
                     return (
                       <tr key={n.id} className={balance < 0 ? styles['negative-balance'] : undefined}>
                         <td>{n.name}</td>
                         <td>
-                          <span className={styles['account-type-badge']}>{n.role}</span>
+                          <span className={styles['account-type-badge']}>{runModel?.accountTypes.get(n.id) ?? 'Account'}</span>
                         </td>
                         <td className={styles['balance-amount']}>
+                          {balance < 0 ? '−' : ''}
                           {currencySymbol}
-                          {balance.toFixed(2)}
+                          {Math.abs(balance).toFixed(2)}
                         </td>
                       </tr>
                     )
@@ -2601,18 +2188,17 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
             </table>
             {/* Accounting equation summary */}
             {(() => {
-              const accountNodes = graphData.nodes.filter((n) => !isTransitionRole(n.role))
-              const hasTypedAccounts = accountNodes.some((n) =>
-                ['Asset', 'Liability', 'Equity', 'Revenue', 'Expense'].includes(n.role)
-              )
-              if (!hasTypedAccounts) return null
-              const sum = (roles: string[]) =>
-                accountNodes.filter((n) => roles.includes(n.role)).reduce((s, n) => s + (marking.get(n.id) ?? 0), 0)
-              const assets = sum(['Asset'])
-              const liabilities = sum(['Liability'])
-              const equity = sum(['Equity'])
-              const revenue = sum(['Revenue'])
-              const expenses = sum(['Expense'])
+              const types = runModel?.accountTypes
+              if (!types || types.size === 0) return null
+              const sum = (type: AccountType) =>
+                [...marking].reduce((total, [id, amount]) => total + (types.get(id) === type ? amount : 0), 0)
+              const assets = sum('Asset')
+              const liabilities = sum('Liability')
+              const equity = sum('Equity')
+              const revenue = sum('Revenue')
+              const expenses = sum('Expense')
+              // It isn't true as long as nobody has written where the opening balances come from
+              if (Math.abs(assets - liabilities - equity - revenue + expenses) > 0.005) return null
               return (
                 <div className={styles['accounting-equation']}>
                   <span>

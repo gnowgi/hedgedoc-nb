@@ -119,7 +119,10 @@ const ROLE_SYNONYM_MAP: Record<string, string> = {
   particular: 'individual',
   token: 'individual',
   member: 'individual',
-  'proper noun': 'individual'
+  'proper noun': 'individual',
+  transition: 'Transition',
+  transaction: 'Transaction',
+  function: 'Function'
 }
 
 function normalizeRole(role: string): string {
@@ -131,10 +134,7 @@ function normalizeRole(role: string): string {
 // is_a / member_of edge. Anything else in the brackets is treated as a class
 // the node belongs to, and an edge is emitted. This keeps every legacy use
 // of [class], [individual], [Transition] backward-compatible.
-const RESERVED_STRUCTURAL_TYPES = new Set<string>([
-  ...Object.keys(ROLE_SYNONYM_MAP),
-  'transition'
-])
+const RESERVED_STRUCTURAL_TYPES = new Set<string>(Object.keys(ROLE_SYNONYM_MAP))
 
 interface NodeBlock {
   heading: string
