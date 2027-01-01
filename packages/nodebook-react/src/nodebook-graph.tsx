@@ -9,7 +9,7 @@ import { ApplicationErrorAlert } from './compat/application-error-alert'
 import type { CodeProps } from './compat/types'
 import { cypressId } from './compat/cypress-attribute'
 import { Logger } from './compat/logger'
-import {
+import { relationLabel,
   getOperationsFromCnl,
   expressionToPetriNetOps,
   MorphRegistry,
@@ -245,9 +245,11 @@ type GraphMode = 'mindmap' | 'petri-net' | 'concept-map'
  */
 export interface NodeBookGraphProps extends CodeProps {
   printMode?: boolean
+  /** Address of the nodeBook canvas. If given, a button opens a copy of the graph there. */
+  canvasUrl?: string
 }
 
-export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = false }) => {
+export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = false, canvasUrl }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   // The whole nodeBook frame (toolbar + canvas) — this is what goes full screen,
   // so the controls stay reachable while presenting.
@@ -1328,7 +1330,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
           }
         })
       } else {
-        const baseLabel = edge.weight > 1 ? `${edge.name} ${circledNumber(edge.weight)}` : edge.name
+        const baseLabel = edge.weight > 1 ? `${relationLabel(edge.name)} ${circledNumber(edge.weight)}` : relationLabel(edge.name)
         cyEdges.push({
           data: {
             id: edge.id,
@@ -1354,7 +1356,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
           id: edge.id,
           source: edge.source_id,
           target: edge.target_id,
-          label: edge.name,
+          label: relationLabel(edge.name),
           edgeType: 'inferred',
           proofPath: JSON.stringify(edge.proofPath),
           inferenceRule: edge.inferenceRule
@@ -2251,6 +2253,17 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
           className={styles['graph-canvas']}
           style={{ display: showSource ? 'none' : undefined }}
         />
+        {canvasUrl && (
+          <div className={`${styles['canvas-link']} d-print-none`}>
+            <a
+              href={`${canvasUrl}#text=${encodeURIComponent(code)}`}
+              target='_blank'
+              rel='noopener noreferrer'
+              title='Open a copy of this graph in the canvas, to practise or to start a new graph from it'>
+              Open in canvas
+            </a>
+          </div>
+        )}
 
         {printImage && (
           <div className={styles['print-snapshot']}>
@@ -2473,7 +2486,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
                         const targetNode = inMemoryGraph.nodes.find((n) => n.id === rel.target_id)
                         return (
                           <li key={rel.id}>
-                            <strong>{rel.name}</strong> &rarr; {targetNode?.name ?? rel.target_id}
+                            <strong>{relationLabel(rel.name)}</strong> &rarr; {targetNode?.name ?? rel.target_id}
                             {rel.proofPath.length > 0 && (
                               <button
                                 className={styles['proof-button']}
@@ -2538,7 +2551,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
                         {section.relations.map((rel) => (
                           <li key={rel.id}>
                             <span className={rel.negated ? styles['negated-item'] : undefined}>
-                              <strong>{rel.name}</strong>
+                              <strong>{relationLabel(rel.name)}</strong>
                               {rel.weight > 1 ? ` ${circledNumber(rel.weight)}` : ''} &rarr; {rel.target_id}
                             </span>
                             {rel.negated && (

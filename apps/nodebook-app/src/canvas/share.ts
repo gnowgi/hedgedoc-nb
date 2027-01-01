@@ -27,3 +27,14 @@ export function newPageAddress(site: string, content: string): string | undefine
   const address = `${site.replace(/\/+$/, '')}/new?content=${encodeURIComponent(content)}`
   return address.length <= MAX_ADDRESS_LENGTH ? address : undefined
 }
+
+/** Reads the graph out of an address like /canvas#text=…, which the "Open in canvas" button of a page makes. */
+export function textFromHash(hash: string): string | undefined {
+  const encoded = /^#text=(.+)$/.exec(hash)?.[1]
+  if (!encoded) return undefined
+  try {
+    return decodeURIComponent(encoded).trim() + '\n'
+  } catch {
+    return undefined
+  }
+}

@@ -44,6 +44,8 @@ Here's a taste — a tiny graph from three lines of CNL:
 <eats> Bone;
 ```
 
+**Try it yourself:** the green **Open in canvas** button below any graph, here and in every lesson, opens your own copy. Practise with it, or turn it into a new graph. The lesson itself doesn't change.
+
 ## How this tutorial works
 
 Each lesson teaches **exactly one feature** and builds on the last. You don't

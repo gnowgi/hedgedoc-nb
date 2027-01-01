@@ -39,6 +39,12 @@ You can draw or write. If you change one, the other changes too.
 
 The canvas never lets you leave a relation without a name. The name is the knowledge: *whale — mammal* says little, *whale **is a** mammal* says a lot.
 
+*is a*, *are* and *type of* mean the same to nodeBook. Write names in the singular, *Whale* and not *Whales*, because nodeBook takes them for two different things.
+
+## Start from an example
+
+Below every graph on a nodeBook page there is a green button, **Open in canvas**. It opens your own copy of that graph. Practise with it, or change it into a graph of your own. The page stays as it is.
+
 ## A process map
 
 A process changes things: burning, cooking, photosynthesis.
@@ -132,6 +138,10 @@ If you want fixed positions, move the nodes as you like and then save a **pictur
 | गलती वापस लेना | ऊपर **↺** |
 
 हर संबंध का नाम लिखना ज़रूरी है, क्योंकि ज्ञान उसी नाम में है।
+
+## किसी उदाहरण से शुरू करें
+
+nodeBook के हर पन्ने पर ग्राफ़ के नीचे एक हरा बटन है, **Open in canvas**। इससे उस ग्राफ़ की आपकी अपनी कॉपी खुलती है। उस पर अभ्यास करें, या उसे बदलकर अपना ग्राफ़ बनाएँ। मूल पन्ना नहीं बदलता।
 
 ## प्रक्रिया का नक्शा (process)
 

@@ -77,13 +77,13 @@ export const relationTypes: RelationTypeSchema[] = [
   },
   {
     name: 'is_a',
-    inverse_name: 'has_subtype',
+    inverse_name: 'includes',
     description: 'Subsumption between two types/classes (e.g., "Human is a Mammal").',
     domain: ['class'],
     range: ['class'],
     symmetric: false,
     transitive: true,
-    aliases: ['is a']
+    aliases: ['is a', 'is an', 'are', 'type of', 'is a type of']
   },
   {
     name: 'member_of',
@@ -113,14 +113,6 @@ export const relationTypes: RelationTypeSchema[] = [
     description: 'Indicates that one entity is a part of another entity',
     domain: [],
     range: []
-  },
-  {
-    name: 'is a type of',
-    description: 'Indicates that a class is a subtype of another class.',
-    inverse_name: 'is a parent type of',
-    transitive: true,
-    domain: ['class'],
-    range: ['class']
   },
   {
     name: 'has prior_state',

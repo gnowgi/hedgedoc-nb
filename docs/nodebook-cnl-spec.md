@@ -722,13 +722,28 @@ These type names are normalized to their canonical form:
 
 ### Relation Types
 
+The standard relations can be written in several ways that mean the same:
+
+| You can write | nodeBook stores |
+|---------------|-----------------|
+| `is a`, `is an`, `are`, `type of`, `is type of`, `is a type of` | `is_a` |
+| `part of`, `is part of` | `part_of` |
+| `member of`, `is member of`, `is a member of` | `member_of` |
+| `instance of`, `is instance of`, `is an instance of` | `instance_of` |
+
+Upper or lower case, and a space or an underscore, make no difference here. Prefer spaces, they read like a sentence.
+In raw Prolog queries (`?- ...`) use the stored name. A plain `is` is not a synonym ("Sky is Blue").
+For all other relations the spelling matters: `lives in` and `lives_in` are two different relations.
+
+`includes` is the name of the conclusion that nodeBook draws from `is_a`. If you write `<includes>` yourself, it is an
+ordinary relation, and nothing is concluded from it ("Body includes Heart" doesn't make the heart a kind of body).
+
 | Name | Transitive | Symmetric | Inverse | Domain | Range |
 |------|-----------|-----------|---------|--------|-------|
-| `is_a` | Yes | No | `has_subtype` | class | class |
+| `is_a` | Yes | No | `includes` | class | class |
 | `member_of` | No | No | `has_member` | individual | class |
 | `instance_of` | No | No | `has_instance` | individual | class |
 | `part_of` | Yes | No | `has_part` | any | any |
-| `is a type of` | Yes | No | `is a parent type of` | class | class |
 | `has prior_state` | No | No | — | Transition | any |
 | `has post_state` | No | No | — | Transition | any |
 | `debit` | No | No | — | Transaction | Account types |

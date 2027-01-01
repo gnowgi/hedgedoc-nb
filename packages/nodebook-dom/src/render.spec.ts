@@ -13,10 +13,7 @@ describe('renderNodeBook (headless)', () => {
     try {
       expect(handle.errors).toHaveLength(0)
       // Schema warnings (unknown attribute/relation types) are advisory only.
-      expect(handle.warnings.map((w) => w.message)).toEqual([
-        'Unknown attribute type "boiling_point"',
-        'Unknown relation type "part of"'
-      ])
+      expect(handle.warnings.map((w) => w.message)).toEqual(['Unknown attribute type "boiling_point"'])
       expect(handle.graph.nodes.map((n) => n.id)).toEqual(expect.arrayContaining(['water', 'substance', 'ocean']))
       // 3 concepts; attributes render inline in the node label by default
       expect(handle.cy.nodes().length).toBe(3)
@@ -123,14 +120,14 @@ describe('containment view (headless)', () => {
       expect(handle.cy.$('#dog').parent().first().id()).toBe('animal')
       expect(handle.cy.$('#animal').parent().first().id()).toBe('creature')
       const labels = handle.cy.edges().map((e) => e.data('label'))
-      expect(labels).not.toContain('is_a')
+      expect(labels).not.toContain('is a')
       expect(labels).toContain('likes')
       // inferred containment facts are expressed by nesting, not arrows
       expect(handle.cy.$('edge[kind = "inferred-relation"]').length).toBe(0)
 
       handle.setContainment(false)
       expect(handle.cy.$('#dog').parent().length).toBe(0)
-      expect(handle.cy.edges().map((e) => e.data('label'))).toContain('is_a')
+      expect(handle.cy.edges().map((e) => e.data('label'))).toContain('is a')
     } finally {
       handle.destroy()
     }
@@ -210,7 +207,7 @@ describe('Prolog inference upgrade (headless)', () => {
       // TC alone finds nothing here; the async Prolog stage derives inverses.
       await vi.waitFor(
         () => {
-          expect(handle.getInferredEdges().some((e) => e.name === 'has_subtype')).toBe(true)
+          expect(handle.getInferredEdges().some((e) => e.name === 'includes')).toBe(true)
         },
         { timeout: 8000 }
       )

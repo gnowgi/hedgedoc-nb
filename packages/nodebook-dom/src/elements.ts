@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { getInheritedAttributes } from '@nodebook/core'
+import { relationLabel, getInheritedAttributes } from '@nodebook/core'
 import type { CnlAttribute, CnlEdge, CnlGraphData, InferredEdge } from '@nodebook/core'
 import type { ElementDefinition } from 'cytoscape'
 import { circledNumber } from './simulation'
@@ -182,7 +182,7 @@ export function buildInlineNodeLabel(
 function edgeLabel(edge: CnlEdge): string {
   const negation = edge.negated ? '¬ ' : ''
   const weight = edge.weight !== 1 ? ` ×${edge.weight}` : ''
-  return `${negation}${edge.name}${weight}`
+  return `${negation}${relationLabel(edge.name)}${weight}`
 }
 
 /**
@@ -347,7 +347,7 @@ export function buildInferredEdgeElements(inferredEdges: InferredEdge[], graph: 
         id: edge.id,
         source: edge.source_id,
         target: edge.target_id,
-        label: edge.name,
+        label: relationLabel(edge.name),
         kind: 'inferred-relation',
         inferenceRule: edge.inferenceRule,
         proofPath: edge.proofPath.join(' → ')
