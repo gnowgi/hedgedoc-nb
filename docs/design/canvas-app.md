@@ -1,6 +1,6 @@
 # nodeBook canvas app: design draft 2
 
-Status: 2027-01-01. Step 1 (text engine) is written: `editCnl` in `packages/nodebook-core/src/cnl-edit.ts`.
+Status: 2027-01-01. Step 1 (text engine) is written: `editCnl` in `packages/nodebook-core/src/cnl-edit.ts`. Step 2 (prototype) is `apps/nodebook-app/canvas.html`, run with `yarn workspace @nodebook/app dev:canvas` and served by nodeBook at `/canvas`. It handles states and processes, opens and saves markdown files, saves a graph as a new page (through `/new?content=`), and warns people who aren't logged in. The guide for users is `docker/seed-content/canvas-guide.md`.
 
 ## Goal
 

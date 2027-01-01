@@ -223,6 +223,75 @@ describe('deleting', () => {
     ).toBe('# Water\n<has> Sources;\n<serves> Kinds;\n\n# Sources [class]\n<has> Rain;\n'))
 })
 
+describe('states', () => {
+  it('adds a state below everything else that is said about the node', () => {
+    expect(edit(frog, { type: 'addMorph', node: 'frog', name: 'egg' })).toBe(
+      frog.replace('legs: 0;\n', 'legs: 0;\n\n## egg\n')
+    )
+    expect(edit('# A', { type: 'addMorph', node: 'a', name: 'hot' })).toBe('# A\n\n## hot')
+    expect(edit(whale, { type: 'addMorph', node: 'animal', name: 'young' })).toBe(
+      whale + '\n# Animal [class]\n\n## young\n'
+    )
+  })
+  it('refuses empty and existing states', () => {
+    expect(edit(frog, { type: 'addMorph', node: 'frog', name: ' ' })).toBe('invalid-name')
+    expect(edit(frog, { type: 'addMorph', node: 'frog', name: '# x' })).toBe('invalid-name')
+    expect(edit(frog, { type: 'addMorph', node: 'frog', name: 'tadpole' })).toBe('exists')
+  })
+  it('puts facts into a new state', () => {
+    const added = edit(frog, { type: 'addMorph', node: 'frog', name: 'egg' })
+    expect(
+      edit(added, {
+        type: 'addRelation',
+        source: 'frog',
+        morph: 'egg',
+        name: 'lies in',
+        targetName: 'Water'
+      })
+    ).toContain('## egg\n<lies in> Water;\n')
+  })
+  it('deletes a state and keeps the nodes that it mentions', () =>
+    expect(
+      edit('# Frog\nlegs: 4;\n\n## tadpole\n<lives in> Water;\nlegs: 0;\n\n# Land\n', {
+        type: 'deleteMorph',
+        node: 'frog',
+        name: 'tadpole'
+      })
+    ).toBe('# Frog\nlegs: 4;\n\n# Land\n\n# Water [class]\n'))
+})
+
+describe('processes', () => {
+  const burning = '# Burning [Transition]\n<input> Wood;\n'
+  it('adds amounts', () =>
+    expect(
+      edit(burning, {
+        type: 'addRelation',
+        source: 'burning',
+        name: 'output',
+        targetName: 'CO2',
+        weight: 6
+      })
+    ).toBe(burning + '<output> 6 CO2;\n'))
+  it('turns an input into an output and keeps the amount', () =>
+    expect(
+      edit('# Burning [Transition]\n<input> 2 Wood;', {
+        type: 'renameRelation',
+        relation: { source: 'burning', name: 'has prior_state', target: 'wood' },
+        name: 'output'
+      })
+    ).toBe('# Burning [Transition]\n<output> 2 Wood;'))
+  it('refuses impossible amounts', () =>
+    expect(
+      edit(burning, {
+        type: 'addRelation',
+        source: 'burning',
+        name: 'output',
+        targetName: 'Ash',
+        weight: 0
+      })
+    ).toBe('invalid-name'))
+})
+
 describe('text', () => {
   it('keeps Windows line ends', () =>
     expect(edit('# A\r\n<eats> B;\r\n', { type: 'addNode', name: 'C' })).toBe(
@@ -264,7 +333,7 @@ describe('every edit on every seed note', () => {
     // Untouched lines stay, in the same order. A converted mind map is the only exception.
     if (!/^\s*#.*<[^>]+>\s*$/m.test(text)) {
       const changed = countLostLines(text.split('\n'), result.text.split('\n'))
-      const limit = change.type === 'deleteNode' ? Infinity : 2
+      const limit = change.type === 'deleteNode' || change.type === 'deleteMorph' ? Infinity : 2
       expect(changed).toBeLessThanOrEqual(limit)
     }
   }
@@ -302,6 +371,9 @@ describe('every edit on every seed note', () => {
           node: node.id,
           nodeType: node.role === 'class' ? 'individual' : 'class'
         })
+        count('addMorph', text, { type: 'addMorph', node: node.id, name: 'completely new state' })
+        for (const morph of node.morphs.slice(1))
+          count('deleteMorph', text, { type: 'deleteMorph', node: node.id, name: morph.name })
         count('deleteNode', text, { type: 'deleteNode', node: node.id })
       }
       for (const e of graph.edges) {

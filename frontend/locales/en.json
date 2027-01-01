@@ -551,6 +551,8 @@
       "demoNotes": {
         "header": "Demo Notes",
         "tutorial": "Tutorial",
+        "canvas": "Draw on the canvas",
+        "canvasGuide": "Guide to the canvas",
         "nodeBook": "nodeBook & Ledger",
         "features": "Features Demo"
       },

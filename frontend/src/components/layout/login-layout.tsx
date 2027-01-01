@@ -21,7 +21,7 @@ export const LoginLayout: React.FC<PropsWithChildren> = ({ children }) => {
   return (
     <Container>
       <Row>
-        <Col xs={8}>
+        <Col xs={{ span: 12, order: 'last' }} md={{ span: 8, order: 'first' }}>
           <EditorToRendererCommunicatorContextProvider>
             <div className={'d-flex flex-column align-items-center mt-3'}>
               <HedgeDocLogoVertical size={LogoSize.BIG} autoTextColor={true} />
@@ -35,7 +35,7 @@ export const LoginLayout: React.FC<PropsWithChildren> = ({ children }) => {
             </div>
           </EditorToRendererCommunicatorContextProvider>
         </Col>
-        <Col xs={4} className={'pt-3 d-flex gap-3 flex-column'}>
+        <Col xs={12} md={4} className={'pt-3 d-flex gap-3 flex-column'}>
           {children}
         </Col>
       </Row>

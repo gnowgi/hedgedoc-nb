@@ -39,7 +39,19 @@ export type StructuralType = 'class' | 'individual' | 'Transition'
 /** Nodes are referenced by id. Only `name` and `targetName` are names as the user typed them. */
 export type CnlEdit =
   | { type: 'addNode'; name: string; nodeType?: StructuralType }
-  | { type: 'addRelation'; source: string; name: string; targetName: string; morph?: string }
+  | {
+      type: 'addRelation'
+      source: string
+      name: string
+      targetName: string
+      morph?: string
+      /** The amount, e.g. 6 in `<input> 6 CO2;` */
+      weight?: number
+    }
+  /** Adds a state of a node ("## tadpole") */
+  | { type: 'addMorph'; node: string; name: string }
+  /** Deletes a state with everything that is said about it */
+  | { type: 'deleteMorph'; node: string; name: string }
   | { type: 'addAttribute'; node: string; name: string; value: string; morph?: string }
   | { type: 'renameNode'; node: string; name: string; merge?: boolean }
   | { type: 'renameRelation'; relation: RelationRef; name: string }
@@ -577,6 +589,8 @@ function apply(text: string, edit: CnlEdit): Outcome {
     case 'addRelation': {
       requireNode(edit.source)
       const { name, parsedName } = checkRelationName(edit.name)
+      const weight = edit.weight ?? 1
+      if (!Number.isFinite(weight) || weight <= 0) throw new EditError('invalid-name')
       const existingTarget = roles.has(edit.targetName) ? edit.targetName : undefined
       const target = existingTarget
         ? {
@@ -614,7 +628,11 @@ function apply(text: string, edit: CnlEdit): Outcome {
         const indent = firstChild === undefined ? own : lines[firstChild].text.match(ITEM)![1]
         draft.insertBefore(last + 1, `${indent}- ${target.name}`)
       } else {
-        draft.addBelow(edit.source, edit.morph, `<${name}> ${target.name};`)
+        draft.addBelow(
+          edit.source,
+          edit.morph,
+          `<${name}> ${weight === 1 ? '' : `${weight} `}${target.name};`
+        )
       }
       return {
         text: draft.toString(),
@@ -628,11 +646,54 @@ function apply(text: string, edit: CnlEdit): Outcome {
             name: parsedName,
             negated: false,
             morph: ref.morph,
-            rest: '1'
+            rest: String(weight)
           }
         ],
         roles: roles.has(target.id) ? undefined : new Map([[target.id, 'class']]),
         rolesMayChange: parsedName !== name
+      }
+    }
+
+    case 'addMorph': {
+      requireNode(edit.node)
+      const name = edit.name.trim()
+      const [read] = factsOf(`# y\n## ${name}`).facts.filter((fact) => fact.kind === 'morph')
+      if (name === '' || /[\n\r]/.test(name) || read?.name !== name)
+        throw new EditError('invalid-name')
+      const added: Fact = { kind: 'morph', node: edit.node, name }
+      if (facts.some((fact) => keyOf(fact) === keyOf(added))) throw new EditError('exists')
+      const start = lines.findIndex((l) => l.kind === 'heading' && l.node === edit.node)
+      if (start === -1) {
+        draft.append(draft.headingFor(edit.node), '', `## ${name}`)
+      } else {
+        let last = start
+        for (
+          let i = start + 1;
+          i < lines.length && lines[i].kind !== 'heading' && lines[i].kind !== 'map-root';
+          i++
+        ) {
+          if (lines[i].kind !== 'blank') last = i
+        }
+        draft.insertBefore(last + 1, '', `## ${name}`)
+      }
+      return { text: draft.toString(), expected: [...facts, added] }
+    }
+
+    case 'deleteMorph': {
+      requireNode(edit.node)
+      const isState = (fact: Fact) =>
+        fact.kind === 'morph' && fact.node === edit.node && fact.name === edit.name
+      if (!facts.some(isState)) throw new EditError('not-found')
+      lines.forEach((line, i) => {
+        const isOwn = line.node === edit.node && line.morph === edit.name
+        if (isOwn && line.kind !== 'other' && line.kind !== 'blank') draft.remove(i)
+      })
+      return {
+        text: keepNodes(text, draft.toString()),
+        expected: facts.filter(
+          (fact) => !isState(fact) && !(fact.node === edit.node && fact.morph === edit.name)
+        ),
+        rolesMayChange: true
       }
     }
 
