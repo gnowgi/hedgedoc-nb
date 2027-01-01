@@ -38,6 +38,8 @@ description: Purchased pens and paper;
 
 **What happens:** Cash drops from ₹1000 to ₹950. Office Supplies goes from ₹0 to ₹50. Debits equal credits — the transaction balances.
 
+**See it happen:** the graph shows the balances after all transactions. Click a transaction to start from the opening balances and record them one by one. The calculator button records them all.
+
 ---
 
 ## The Five Account Types
@@ -156,7 +158,7 @@ description: Owner withdraws for personal use;
 <credit> 2000 Cash;
 ```
 
-**Result:** Cash = ₹23,000 | Owner Capital = ₹25,000 | Owner Drawings = ₹2,000
+**Result:** Cash = ₹23,000 | Owner Capital = ₹25,000 | Owner Drawings = −₹2,000 (a withdrawal lowers the equity)
 
 ---
 
@@ -335,7 +337,7 @@ description: Client pays outstanding invoice;
 
 | Account | Balance |
 |---------|---------|
-| Cash | ₹18,950 |
+| Cash | ₹17,950 |
 | Accounts Receivable | ₹0 |
 | Equipment | ₹4,000 |
 | Inventory | ₹3,800 |
@@ -348,9 +350,9 @@ description: Client pays outstanding invoice;
 | Utilities Expense | ₹350 |
 | Salary Expense | ₹5,000 |
 
-**Accounting equation:** Assets (₹26,750) = Liabilities (₹15,800) + Equity (₹10,000) + Revenue (₹7,800) − Expenses (₹7,850)
+**Accounting equation:** Assets (₹25,750) = Liabilities (₹15,800) + Equity (₹10,000) + Revenue (₹7,800) − Expenses (₹7,850)
 
-> ₹26,750 = ₹15,800 + ₹10,000 + ₹7,800 − ₹7,850 = ₹25,750 ... plus the ₹1,000 net income retained!
+> ₹25,750 = ₹15,800 + ₹10,000 + ₹7,800 − ₹7,850
 
 ---
 

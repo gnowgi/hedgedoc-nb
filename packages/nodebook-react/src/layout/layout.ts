@@ -4,11 +4,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import ELK from 'elkjs/lib/elk.bundled.js'
+import { compact, compactCost, MOST_BOXES, prepareJudge, READABLE_ZOOM } from './compact'
 
 export interface Box {
   id: string
   w: number
   h: number
+  /** How far the middle of the box is from the point where links end, for example because of a name below */
+  dx?: number
+  dy?: number
 }
 export interface Link extends Box {
   source: string
@@ -36,6 +40,10 @@ const rectAt = (c: Point, w: number, h: number, pad: number): Rect => ({
   x2: c.x + w / 2 + pad,
   y2: c.y + h / 2 + pad
 })
+const middleOf = (b: Box, positions: Positions): Point => {
+  const p = positions.get(b.id)!
+  return { x: p.x + (b.dx ?? 0), y: p.y + (b.dy ?? 0) }
+}
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2
 
@@ -72,11 +80,6 @@ export interface Problems {
 
 /** Counts what is hard to read in a drawing with straight links and labels in the middle of them. */
 export function findProblems(nodes: Box[], links: Link[], positions: Positions): Problems {
-  return prepareCheck(nodes, links)(positions)
-}
-
-/** The same as findProblems, for checking many drawings of one graph */
-function prepareCheck(nodes: Box[], links: Link[]): (positions: Positions) => Problems {
   const siblings = new Map<string, string[]>()
   const pairOf = (l: Link) => [l.source, l.target].sort().join('\n')
   for (const l of links) siblings.set(pairOf(l), [...(siblings.get(pairOf(l)) ?? []), l.id])
@@ -86,7 +89,7 @@ function prepareCheck(nodes: Box[], links: Link[]): (positions: Positions) => Pr
       return [l.id, ((all.indexOf(l.id) - (all.length - 1) / 2) * PARALLEL_STEP) / 2]
     })
   )
-  return (positions) => check(nodes, links, offsets, positions)
+  return check(nodes, links, offsets, positions)
 }
 
 function check(
@@ -97,7 +100,7 @@ function check(
 ): Problems {
   const nodeRects = nodes.map((n) => ({
     id: n.id,
-    rect: rectAt(positions.get(n.id)!, n.w, n.h, GAP / 2)
+    rect: rectAt(middleOf(n, positions), n.w, n.h, GAP / 2)
   }))
   const rects = new Map(nodeRects.map((n) => [n.id, n.rect]))
 
@@ -116,7 +119,7 @@ function check(
         x: a.x + (b.x - a.x) * middle - ((b.y - a.y) / length) * offset * side,
         y: a.y + (b.y - a.y) * middle + ((b.x - a.x) / length) * offset * side
       }
-      return { l, a, b, rect: rectAt(label, l.w, l.h, 2) }
+      return { l, a, b, rect: l.w > 0 ? rectAt(label, l.w, l.h, 2) : undefined }
     })
 
   let unreadable = 0
@@ -127,12 +130,12 @@ function check(
   })
   drawn.forEach((d, i) => {
     for (const n of nodeRects) {
-      if (overlaps(d.rect, n.rect)) unreadable++
+      if (d.rect && overlaps(d.rect, n.rect)) unreadable++
       if (n.id !== d.l.source && n.id !== d.l.target && clip(d.a, d.b, n.rect)) unreadable++
     }
     for (let k = i + 1; k < drawn.length; k++) {
       const other = drawn[k]
-      if (overlaps(d.rect, other.rect)) unreadable++
+      if (d.rect && other.rect && overlaps(d.rect, other.rect)) unreadable++
       if (linesCross(d.a, d.b, other.a, other.b)) crossings++
     }
   })
@@ -141,10 +144,6 @@ function check(
 
 const elk = new ELK()
 
-const DRAFTS: Record<string, string>[] = [
-  { 'elk.algorithm': 'layered', 'elk.direction': 'RIGHT' },
-  { 'elk.algorithm': 'layered', 'elk.direction': 'DOWN' }
-]
 const SCALES = [1, 1.2, 1.45, 1.75, 2.1]
 const SPACING = {
   'elk.spacing.nodeNode': '60',
@@ -154,61 +153,83 @@ const SPACING = {
   'elk.randomSeed': '1'
 }
 
+/** Places the nodes in layers, so that the links point in one direction */
+export async function draftLayered(
+  nodes: Box[],
+  links: Link[],
+  direction: string
+): Promise<Positions> {
+  const result = await elk.layout({
+    id: 'root',
+    layoutOptions: { ...SPACING, 'elk.algorithm': 'layered', 'elk.direction': direction },
+    children: nodes.map((n) => ({ id: 'n:' + n.id, width: n.w, height: n.h })),
+    edges: links
+      .filter((l) => l.source !== l.target)
+      .map((l, i) => ({
+        id: `e:${i}`,
+        sources: ['n:' + l.source],
+        targets: ['n:' + l.target],
+        labels: l.w > 0 ? [{ text: '-', width: l.w, height: l.h }] : []
+      }))
+  })
+  return new Map(
+    result.children!.map((c) => [
+      c.id.slice(2),
+      { x: c.x! + c.width! / 2, y: c.y! + c.height! / 2 }
+    ])
+  )
+}
+
 /**
  * Spreads a graph out so that all names and relations can be read.
  *
  * Several layouts are drafted and the most readable one wins, after small corrections. Nothing is random: the same
- * graph always gets the same picture. A process is drawn from left to right, or from top to bottom on tall screens.
+ * graph always gets the same picture.
+ *
+ * @param screen the space for the drawing
  */
 export async function layoutGraph(
   nodes: Box[],
   links: Link[],
-  options: {
-    /** Draws everything in the direction of the links */
-    isProcess?: boolean
-    /** Width divided by height of the screen */
-    aspect?: number
-  } = {}
+  screen = { width: 790, height: 520 }
 ): Promise<Positions> {
+  const aspect = screen.width / screen.height
   if (nodes.length === 0) return new Map()
-  const aspect = options.aspect ?? 1.5
-  const isTall = aspect < 1
   const layered = await Promise.all(
-    (options.isProcess ? [DRAFTS[isTall ? 1 : 0]] : DRAFTS).map(
-      async (draftOptions): Promise<Positions> => {
-        const result = await elk.layout({
-          id: 'root',
-          layoutOptions: { ...SPACING, ...draftOptions },
-          children: nodes.map((n) => ({ id: 'n:' + n.id, width: n.w, height: n.h })),
-          edges: links
-            .filter((l) => l.source !== l.target)
-            .map((l, i) => ({
-              id: `e:${i}`,
-              sources: ['n:' + l.source],
-              targets: ['n:' + l.target],
-              labels: [{ text: '-', width: l.w, height: l.h }]
-            }))
-        })
-        return new Map(
-          result.children!.map((c) => [
-            c.id.slice(2),
-            { x: c.x! + c.width! / 2, y: c.y! + c.height! / 2 }
-          ])
-        )
-      }
-    )
+    ['RIGHT', 'DOWN'].map((direction) => draftLayered(nodes, links, direction))
   )
-
   const relaxed =
-    nodes.length <= 120 && !options.isProcess
-      ? layered.map((start) => relax(nodes, links, start))
-      : []
-  const drafts = [...relaxed, ...relaxed.map(turn), ...layered]
-  const problemsOf = prepareCheck(nodes, links)
-  const costOf = (positions: Positions): number => {
-    const { unreadable, crossings } = problemsOf(positions)
-    return unreadable * 10 + crossings * 2
-  }
+    nodes.length <= MOST_BOXES ? layered.map((start) => relax(nodes, links, start)) : []
+  const alone = new Map(nodes.map((n) => [n.id, { offsets: new Map([[n.id, { x: 0, y: 0 }]]) }]))
+  const judge = prepareJudge(nodes, alone, nodes, links, (id) => id, false)
+  const costOf = (positions: Positions): number => judge(positions).problems
+  const places = arrange(
+    nodes,
+    [...relaxed, ...relaxed.map(turn), ...layered],
+    costOf,
+    aspect,
+    links.length + nodes.length
+  )
+  if (nodes.length > MOST_BOXES || screen.width / sizeOf(nodes, places, aspect) >= READABLE_ZOOM)
+    return places
+  const cost = compactCost(nodes, judge, screen)
+  return compact(nodes, links, [places], layered, cost, links.length + nodes.length)
+}
+
+/**
+ * Takes the best of the drafts, at the scale that suits it, and corrects it.
+ *
+ * @param effort how long it takes to find the cost of a drawing: the number of nodes and links
+ * @param sizePerProblem how much wider a drawing may be to have one problem less
+ */
+export function arrange(
+  nodes: Box[],
+  drafts: Positions[],
+  costOf: (positions: Positions) => number,
+  aspect: number,
+  effort: number,
+  sizePerProblem = 250
+): Positions {
   let best: { positions: Positions; cost: number; total: number } | undefined
   for (const draft of drafts) {
     for (const scale of SCALES) {
@@ -216,13 +237,13 @@ export async function layoutGraph(
         [...draft].map(([id, p]) => [id, { x: p.x * scale, y: p.y * scale }])
       )
       const cost = costOf(positions)
-      const total = cost + sizeOf(nodes, positions, aspect) / 250
+      const total = cost + sizeOf(nodes, positions, aspect) / sizePerProblem
       if (!best || total < best.total) best = { positions, cost, total }
       if (cost === 0) break
     }
   }
   return best!.cost > 0
-    ? improve(nodes, best!.positions, costOf, Math.floor(6e6 / (links.length + nodes.length) ** 2))
+    ? improve(nodes, best!.positions, costOf, Math.floor(6e6 / effort ** 2))
     : best!.positions
 }
 
@@ -230,7 +251,13 @@ export async function layoutGraph(
  * Moves the nodes until their distances match the number and length of the links between them, so that related things
  * come close to each other ("stress majorization").
  */
-function relax(nodes: Box[], links: Link[], start: Positions): Positions {
+export function relax(
+  nodes: Box[],
+  links: Link[],
+  start: Positions,
+  lengthOf = (a: Box, b: Box, l: Link): number =>
+    Math.max(150, (a.w + b.w) * 0.4 + l.w * 0.9 + 40, (a.h + b.h) * 0.5 + l.h + 40)
+): Positions {
   const count = nodes.length
   const index = new Map(nodes.map((n, i) => [n.id, i]))
   const wanted = nodes.map((_, i) => nodes.map((_, k) => (i === k ? 0 : Infinity)))
@@ -238,11 +265,7 @@ function relax(nodes: Box[], links: Link[], start: Positions): Positions {
     const a = index.get(l.source)!
     const b = index.get(l.target)!
     if (a === b) continue
-    const length = Math.max(
-      150,
-      (nodes[a].w + nodes[b].w) * 0.4 + l.w * 0.9 + 40,
-      (nodes[a].h + nodes[b].h) * 0.5 + l.h + 40
-    )
+    const length = lengthOf(nodes[a], nodes[b], l)
     wanted[a][b] = wanted[b][a] = Math.max(length, wanted[a][b] === Infinity ? 0 : wanted[a][b])
   }
   for (let via = 0; via < count; via++)
@@ -274,11 +297,11 @@ function relax(nodes: Box[], links: Link[], start: Positions): Positions {
 }
 
 /** The same drawing on its side: some graphs fit better on tall screens, others on wide ones */
-const turn = (positions: Positions): Positions =>
+export const turn = (positions: Positions): Positions =>
   new Map([...positions].map(([id, p]) => [id, { x: p.y, y: p.x }]))
 
 /** Width that the drawing needs on a screen of this shape */
-function sizeOf(nodes: Box[], positions: Positions, aspect: number): number {
+export function sizeOf(nodes: Box[], positions: Positions, aspect: number): number {
   const rects = nodes.map((n) => rectAt(positions.get(n.id)!, n.w, n.h, 0))
   const width = Math.max(...rects.map((r) => r.x2)) - Math.min(...rects.map((r) => r.x1))
   const height = Math.max(...rects.map((r) => r.y2)) - Math.min(...rects.map((r) => r.y1))
@@ -290,21 +313,22 @@ function sizeOf(nodes: Box[], positions: Positions, aspect: number): number {
  *
  * The number of tries is limited, not the time: a slow computer has to come to the same picture as a fast one.
  */
-function improve(
+export function improve(
   nodes: Box[],
   start: Positions,
   costOf: (positions: Positions) => number,
-  tries: number
+  tries: number,
+  { rounds = 4, steps = [60, 130, 240], swaps = false } = {}
 ): Positions {
   const positions = new Map(start)
   let left = tries
   let cost = costOf(positions)
-  for (let round = 0; round < 4 && cost > 0; round++) {
+  for (let round = 0; round < rounds && cost > 0; round++) {
     const before = cost
     for (const { id } of nodes) {
       const origin = positions.get(id)!
       let choice = origin
-      for (const distance of [60, 130, 240]) {
+      for (const distance of steps) {
         for (let direction = 0; direction < 8; direction++) {
           const angle = (direction * Math.PI) / 4
           const option = {
@@ -313,7 +337,7 @@ function improve(
           }
           positions.set(id, option)
           const optionCost = costOf(positions) + distance / 1000
-          if (optionCost < cost - 0.5) {
+          if (optionCost < cost - 0.05) {
             cost = optionCost
             choice = option
           }
@@ -321,8 +345,18 @@ function improve(
       }
       positions.set(id, choice)
       cost = costOf(positions)
-      left -= 24
+      left -= 8 * steps.length
       if (left <= 0) return positions
+    }
+    for (let i = 0; swaps && i < nodes.length; i++) {
+      for (let k = i + 1; k < nodes.length; k++) {
+        const [a, b] = [positions.get(nodes[i].id)!, positions.get(nodes[k].id)!]
+        positions.set(nodes[i].id, b).set(nodes[k].id, a)
+        const swapped = costOf(positions)
+        left--
+        if (swapped < cost - 0.05) cost = swapped
+        else positions.set(nodes[i].id, a).set(nodes[k].id, b)
+      }
     }
     if (cost >= before) break
   }

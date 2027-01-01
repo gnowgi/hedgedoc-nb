@@ -19,6 +19,7 @@ import {
   operationsToGraph,
   TransitiveClosureEngine
 } from '@nodebook/core'
+import { INPUT, onlyTypes, OUTPUT, resolveCurrencySymbol } from '@nodebook/react/process-map'
 
 /** What the canvas shows: the graph, reduced to the state that is chosen for each node. */
 export interface View {
@@ -28,6 +29,11 @@ export interface View {
   inferred: InferredEdge[]
   /** The chosen state of the nodes that aren't drawn in their usual state */
   states: Record<string, string>
+  abbreviations: CnlGraphData['abbreviations']
+  /** The symbol of the currency in a ledger */
+  currency: string
+  /** Nodes that only exist as the type of others, as in "# Citrate [Metabolite]" */
+  types: Set<string>
 }
 
 export function buildView(text: string, states: Record<string, string>): View {
@@ -69,7 +75,17 @@ export function buildView(text: string, states: Record<string, string>): View {
         .map((m) => [n.id, m.name])
     )
   )
-  return { nodes, edges, attributes, inferred, states: shownStates }
+  const types = onlyTypes(text, nodes)
+  return {
+    nodes,
+    edges,
+    attributes,
+    inferred,
+    states: shownStates,
+    abbreviations: graph.abbreviations,
+    currency: resolveCurrencySymbol(graph.currency),
+    types
+  }
 }
 
 export function stateNameOf(
@@ -111,8 +127,7 @@ export const valueText = (a: CnlAttribute): string =>
     .join(' ')
 
 /** What goes into a process and what comes out of it */
-export const INPUT = 'has prior_state'
-export const OUTPUT = 'has post_state'
+export { INPUT, OUTPUT }
 
 export const readable = (relation: string): string =>
   relation === INPUT ? 'goes in' : relation === OUTPUT ? 'comes out' : relation.replace(/_/g, ' ')
