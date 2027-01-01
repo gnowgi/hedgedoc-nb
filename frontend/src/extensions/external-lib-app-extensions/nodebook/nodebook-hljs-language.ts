@@ -63,7 +63,7 @@ export default function cnlLanguage(_hljs: HLJSApi): Language {
       // H1 heading: # Node Name [Type]
       {
         className: 'section',
-        begin: /^\s*#\s+/,
+        begin: /^\s*#\s*(?=[^#\s])/,
         end: /$/,
         contains: [
           {
@@ -89,7 +89,7 @@ export default function cnlLanguage(_hljs: HLJSApi): Language {
       // H2 morph heading: ## morph name
       {
         className: 'section',
-        begin: /^\s*##\s+/,
+        begin: /^\s*##\s*(?=[^#\s])/,
         end: /$/,
         relevance: 10
       },

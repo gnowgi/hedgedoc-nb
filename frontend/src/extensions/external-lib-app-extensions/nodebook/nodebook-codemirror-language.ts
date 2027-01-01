@@ -78,12 +78,12 @@ function token(stream: StringStream, state: CnlState): string | null {
     }
 
     // H2 morph heading: ## morph name
-    if (stream.match(/^\s*##\s+.*/)) {
+    if (stream.match(/^\s*##\s*[^#\s].*/)) {
       return 'heading'
     }
 
     // H1 heading: # Node Name [Type]
-    if (stream.match(/^\s*#\s+/)) {
+    if (stream.match(/^\s*#\s*(?=[^#\s])/)) {
       stream.skipToEnd()
       return 'heading'
     }

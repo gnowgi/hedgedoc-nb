@@ -13,7 +13,7 @@ const SIMPLE_HEADING_REGEX = /^\s*(#+)\s*(.+?)$/
 const RELATION_REGEX = /^\s*(!\s*)?<(.+?)>\s*([^;\n]*?)(?:;|$)/gm
 const DESCRIPTION_REGEX = /```description\n([\s\S]*?)\n```/
 const GRAPH_DESCRIPTION_REGEX = /```graph-description\n([\s\S]*?)\n```/
-const MINDMAP_HEADING_REGEX = /^\s*#\s+(.+?)\s+<([^>]+)>\s*$/
+const MINDMAP_HEADING_REGEX = /^\s*#\s*([^#\s].*?)\s+<([^>]+)>\s*$/
 const MINDMAP_ITEM_REGEX = /^(\s*)-\s+(.+)$/
 const CURRENCY_REGEX = /^\s*currency\s*:\s*([^;\n]+?)\s*;?\s*$/im
 const EXPRESSION_REGEX = /^\s*expression\s*:\s*(.+?)\s*;?\s*$/m
@@ -334,8 +334,8 @@ function buildStructuralTree(cnlText: string): NodeBlock[] {
   for (const line of lines) {
     if (!line.trim()) continue
 
-    const morphHeadingMatch = line.match(/^\s*(##)\s+(.+)$/)
-    const mainHeadingMatch = line.match(/^\s*(#)\s+(.+)$/)
+    const morphHeadingMatch = line.match(/^\s*(##)\s*([^#\s].*)$/)
+    const mainHeadingMatch = line.match(/^\s*(#)\s*([^#\s].*)$/)
 
     if (morphHeadingMatch && !line.match(/^\s*###/) && currentNodeBlock) {
       const morphName = morphHeadingMatch[2].trim()
@@ -1020,7 +1020,7 @@ export function getOperationsFromCnl(cnlText: string): CnlOperation[] {
     if (CNL_QUERY_ATTR_REGEX.test(trimmed)) continue
     if (CNL_QUERY_VALUE_REGEX.test(trimmed)) continue
 
-    if (/^\s*#\s+/.test(line) && !/^\s*##/.test(line)) {
+    if (/^\s*#\s*[^#\s]/.test(line)) {
       inNodeBlock = true
       nodeBlockLineIndices.add(i)
     } else if (inNodeBlock) {

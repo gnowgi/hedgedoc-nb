@@ -202,7 +202,7 @@
       "failed_size_too_large": "Error when uploading {{fileName}}.\nFile size exceeds the allowed limit"
     },
     "untitledNote": "Untitled",
-    "placeholder": "← Start by entering a title here\n===\nVisit {{host}}cheatsheet if you don't know what to do.\nLet the ideas grow :)",
+    "placeholder": "Type here, or click the nodeBook button above to insert a graph.",
     "infoToc": "Structure your note with headings to see a table-of-contents here.",
     "onlineStatus": {
       "online": "Online",
@@ -278,7 +278,22 @@
       "collapsibleBlock": "Collapsible block",
       "comment": "Comment",
       "preferences": "Editor settings",
-      "emoji": "Open emoji picker"
+      "emoji": "Open emoji picker",
+      "nodeBook": {
+        "title": "Insert a nodeBook graph",
+        "newGraph": "Insert a new graph",
+        "conceptMap": "Concept map",
+        "mindMap": "Mind map",
+        "process": "Process",
+        "states": "One thing, two states",
+        "question": "Question to the graph",
+        "addToGraph": "Add to the graph at the cursor",
+        "node": "Node",
+        "relation": "Relation",
+        "property": "Property",
+        "defineWords": "Define your own words",
+        "schema": "New relation and property"
+      }
     },
     "documentBar": {
       "menu": "Menu",

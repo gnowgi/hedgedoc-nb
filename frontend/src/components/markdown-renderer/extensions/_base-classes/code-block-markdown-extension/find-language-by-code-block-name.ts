@@ -9,7 +9,7 @@ import { Optional } from '@mrdrogdrog/optional'
 
 /**
  * Finds the {@link LanguageDescription code mirror language descriptions} that matches the given language name or any alias.
- * It ignores additional code block name parameters.
+ * It ignores the case and additional code block name parameters.
  *
  * @param languages The languages in which the description should be found
  * @param inputLanguageName The input from the code block
@@ -20,8 +20,12 @@ export const findLanguageByCodeBlockName = (
   inputLanguageName: string
 ): LanguageDescription | null => {
   return Optional.ofNullable(parseCodeBlockParameters(inputLanguageName).language)
-    .map((filteredLanguage) =>
-      languages.find((language) => language.name === filteredLanguage || language.alias.includes(filteredLanguage))
-    )
+    .map((filteredLanguage) => {
+      const wanted = filteredLanguage.toLowerCase()
+      return languages.find(
+        (language) =>
+          language.name.toLowerCase() === wanted || language.alias.some((alias) => alias.toLowerCase() === wanted)
+      )
+    })
     .orElse(null)
 }
