@@ -29,12 +29,10 @@ training. nodeBook lets *anyone* build, see, and reason over structured knowledg
 right inside a collaborative note. You write what you know; the graph shows what
 it *means*.
 
-**More than nodeBook.** Every page here is an ordinary **HedgeDoc** note, so all
-of HedgeDoc is always at your fingertips alongside nodeBook: the full **Markdown**
-you'd expect (headings, tables, task lists, code blocks, math, footnotes) plus a
-range of **extensions** — diagrams (Mermaid, PlantUML, flowcharts), charts,
-embeds, slideshows, and the Ledger, among others. nodeBook is simply one of those
-extensions. For the complete tour, see the **[Features page](/n/features)**.
+**More than graphs.** You can also use full **Markdown** on every page (headings, tables, task lists,
+code blocks, math, footnotes), diagrams (Mermaid, flowcharts), charts,
+videos, slideshows, and the Ledger. For the complete tour, see the
+**[Features page](/n/features)**.
 
 Here's a taste — a tiny graph from three lines of CNL:
 

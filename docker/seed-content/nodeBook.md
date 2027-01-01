@@ -619,7 +619,7 @@ Click the shield icon above the graph to validate against all loaded schemas.
 
 ---
 
-**nodeBook** extends [HedgeDoc](https://docs.hedgedoc.org), a collaborative Markdown editor. The nodeBook extensions use code fences to turn plain text into knowledge graphs -- right inside your collaborative notes.
+**nodeBook** is a place to write notes together. Code fences turn plain text into knowledge graphs -- right inside your notes.
 
 ---
 

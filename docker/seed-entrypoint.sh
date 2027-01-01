@@ -3,11 +3,8 @@
 # then inserts seed user + notes directly via psql.
 set -e
 
-# postgres:15-alpine doesn't include curl; needed for health check
-apk add --no-cache curl > /dev/null 2>&1
-
 echo "[seed] Waiting for backend to be ready (ensures DB migrations have run)..."
-until curl -sf -o /dev/null "http://backend:3000/api/v2/monitoring/health"; do
+until wget -q -O /dev/null "http://backend:3000/api/v2/monitoring/health"; do
   sleep 2
 done
 echo "[seed] Backend is ready."
@@ -27,15 +24,11 @@ if [ -z "$USER_ID" ]; then
 fi
 echo "[seed] Seed user id = ${USER_ID}"
 
-# --- Step 2: Seed identity with password ---
-# Pre-computed Argon2id hash for 'seed_password_local_dev'
-# Generated via: @node-rs/argon2 hash('seed_password_local_dev', {memoryCost:19456, timeCost:2, parallelism:1})
-SEED_HASH='$argon2id$v=19$m=19456,t=2,p=1$8T0GLBks17kZNBsLPYJLwQ$vJsYfHmodhGHzWzy1geSLaS4WD5HQaufACLoE59SqHw'
-
-# Use printf to safely handle $ characters in the argon2 hash.
-# WHERE NOT EXISTS handles idempotency (the unique constraint has a nullable column).
-printf "INSERT INTO identity (user_id, provider_type, password_hash, created_at, updated_at) SELECT %d, 'local', '%s', NOW(), NOW() WHERE NOT EXISTS (SELECT 1 FROM identity WHERE user_id = %d AND provider_type = 'local');\n" "$USER_ID" "$SEED_HASH" "$USER_ID" | psql -v ON_ERROR_STOP=1
-echo "[seed] Identity ready."
+# --- Step 2: Nobody can log in as the seed user ---
+# This script writes to the database directly and needs no login. Earlier versions set a password
+# that anyone could read here, so it is removed from existing databases.
+psql -v ON_ERROR_STOP=1 -c "DELETE FROM identity WHERE user_id = ${USER_ID} AND provider_type = 'local';"
+echo "[seed] The seed user has no password."
 
 # --- Step 3: Look up the _EVERYONE group id ---
 EVERYONE_GID=$(psql -t -A -c "SELECT id FROM \"group\" WHERE name = '_EVERYONE';")

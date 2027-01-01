@@ -60,6 +60,7 @@ export const VersionInfoModal: React.FC<CommonModalProps> = ({ onHide, show }) =
             />
           )}
         </div>
+        <TranslatedExternalLink i18nKey={'landing.versionInfo.basedOn'} className={'small'} href={links.webpage} />
       </Modal.Body>
     </CommonModal>
   )

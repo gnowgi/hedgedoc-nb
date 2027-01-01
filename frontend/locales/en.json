@@ -1,7 +1,7 @@
 {
   "app": {
     "slogan": "Ideas grow better together",
-    "icon": "HedgeDoc logo with text"
+    "icon": "nodeBook logo"
   },
   "navigation": {
     "newNote": "New Note"
@@ -118,7 +118,8 @@
       "issueTracker": "Found a bug? Fill an issue!",
       "sourceCode": "Read the source code",
       "versionInfo": "Running Version",
-      "title": "Running HedgeDoc on version"
+      "title": "Running nodeBook on version",
+      "basedOn": "nodeBook is based on HedgeDoc, a free and open source project."
     }
   },
   "profile": {
@@ -232,7 +233,7 @@
       },
       "newVersion": {
         "title": "New version available!",
-        "description": "A new version of HedgeDoc is available",
+        "description": "A new version of nodeBook is available",
         "linkText": "See releases notes here",
         "advice": "Refresh to enjoy new features."
       },
@@ -559,14 +560,7 @@
       "project": {
         "header": "Project",
         "github": "Source Code on GitHub",
-        "reportIssue": "Report an issue",
-        "helpTranslating": "Help us translating"
-      },
-      "social": {
-        "header": "Social",
-        "discourse": "Join the community",
-        "matrix": "Chat with us on Matrix",
-        "mastodon": "Follow us on Mastodon"
+        "reportIssue": "Report an issue"
       }
     }
   },
@@ -935,7 +929,7 @@
     },
     "emoji": {
       "title": "Emojis",
-      "description": "You can add colored emojis by either placing the unicode character or by using a shortcode. HedgeDoc supports every emoji that Twemoji supports. You can also use the emoji picker in the editor toolbar.",
+      "description": "You can add colored emojis by either placing the unicode character or by using a shortcode. nodeBook supports every emoji that Twemoji supports. You can also use the emoji picker in the editor toolbar.",
       "example": "I :heart: :hedgehog:"
     },
     "csv": {

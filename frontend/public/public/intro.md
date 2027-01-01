@@ -1,6 +1,6 @@
 ## Welcome to nodeBook
 
-A collaborative knowledge graph and smart notes platform built on [HedgeDoc](https://hedgedoc.org).
+A collaborative knowledge graph and smart notes platform.
 
 Build **concept maps**, run **Petri net simulations** with weighted arcs, and create **mind maps** — all in plain English using Controlled Natural Language.
 
