@@ -9,6 +9,8 @@ tags:
 
 # Propositions — Quantifiers, Adjectives & Adverbs
 
+*New to this? Start with the lesson [Saying it precisely](/s/lesson-precision).*
+
 In logic, a **proposition** is a statement that can be true or false. nodeBook lets you annotate knowledge-graph nodes and attributes with quantifiers, adjectives, adverbs, and modalities — turning a flat concept map into a structured representation of logical claims.
 
 This note demonstrates each annotation type, then combines them in a richer example.

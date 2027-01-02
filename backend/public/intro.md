@@ -1,11 +1,15 @@
 ## Welcome to nodeBook
 
-A collaborative knowledge graph and smart notes platform.
+Draw what you know, and see what follows from it.
 
-**[nodeBook & Ledger Documentation](/n/nodeBook)** -- Knowledge graphs, personal accounting, and more
+**[Draw on the canvas](/canvas)** -- Connect things with named relations. No account needed
 
-**[Features Demo](/n/features)** -- Explore all available markdown and embedding features
+**[Tutorial](/s/tutorial)** -- Learn nodeBook in 12 short lessons
 
-**[Create a new note](/new)** -- Start writing and collaborating
+**[Examples by subject](/s/examples)** -- Graphs to play with and to copy
+
+**[Features of a page](/s/features)** -- Text, math, charts, videos, and working together
+
+**[Create a new page](/new)** -- Start writing
 
 **[Source Code](https://github.com/gnowgi/hedgedoc-nb)** -- Released under AGPL-3.0

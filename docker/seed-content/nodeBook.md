@@ -1,626 +1,226 @@
 ---
-title: nodeBook — Collaborative Knowledge Graphs & Smart Notes
-description: Build knowledge graphs with Controlled Natural Language and track personal finances, all inside collaborative markdown notes.
+title: The nodeBook Language
+description: Every sentence that nodeBook understands, to look up
 tags:
   - nodebook
-  - knowledge-graph
-  - cnl
-  - ledger
-  - demo
+  - reference
 ---
 
-# nodeBook
+# The nodeBook language
 
-Welcome to nodeBook!
+This page is for looking things up. To learn nodeBook, start with the [tutorial](/s/tutorial), or [draw a graph](/canvas) and read the sentences that nodeBook writes.
 
-![nodeBook logo](https://nodebook.co.in/logo.png)
-
-**nodeBook** builds knowledge graphs and performs semantic computing. If you are new to knowledge graphs or semantic computing, the demonstrations below will show you what they are and why nodeBook is useful for students and teachers at all levels.
-
-## Mind Maps
-
-Let's start with the simplest of all: building a mind map. Note the common linking phrase used between all the nodes. Most mind maps are made without this restriction, but the advantage will become clear when we use the maps for valid reasoning.
-
-```nodeBook
-# Cell <consists of>
-- Nucleus
-  - Chromosomes
-    - DNA
-  - Nucleolus
-- Cytoplasm
-  - Ribosomes
-  - Endoplasmic Reticulum
-  - Golgi Complex
-  - Cytoskeleton
-- Plasma membrane
-  - Phospholipids
-```
-
-The mind map above is constructed by nodeBook when you enter the following text in the editor (which is a Markdown editor). Created graphs can be exported as both PNG and SVG using the buttons above the graph.
-
-```cnl
-# Cell <consists of>
-- Nucleus
-  - Chromosomes
-    - DNA
-  - Nucleolus
-- Cytoplasm
-  - Ribosomes
-  - Endoplasmic Reticulum
-  - Golgi Complex
-  - Cytoskeleton
-- Plasma membrane
-  - Phospholipids
-```
-
-## Concept Maps
-
-We can build concept maps by explicitly declaring the name of the edges (linking phrases) between nodes.
-
-Here is a self-describing knowledge graph -- nodeBook explaining itself:
-
-```nodeBook
-# nodeBook [App]
-<is a> Note Book;
-<constructs> Knowledge Graph;
-<processes> Controlled Natural Language;
-<consists of> *polymorphic* Nodes;
-<consists of> Transitions;
-<consists of> Functions;
-<consists of> Attributes;
-<consists of> Relations;
-
-# Knowledge Graph [Representation]
-<consists of> Nodes;
-<consists of> Edges;
-
-# Nodes [Representation]
-<can be> Concepts;
-<can be> People;
-<can be> Places;
-<can be> Substances;
-
-# Edges [Representation]
-<can be> Relations;
-<can be> Attributes;
-
-# Relations [Representation]
-<is a> Edge;
-
-# Attributes [Representation]
-<is a> Edge;
-
-# Functions [Representation]
-<is a> *derived* Attribute;
-
-# Transitions [Representation]
-<is a> *special* Node;
-<have> Prior State;
-<have> Post State;
-
-# Controlled Natural Language [Language]
-<is a> *special* Language;
-```
-
-Here are the CNL statements the user writes to create the concept map above. We call these statements **CNL**, short for **Controlled Natural Language**. More examples follow so you can learn the syntax as we go.
-
-```cnl
-# nodeBook [App]
-<is a> Note Book;
-<constructs> Knowledge Graph;
-<processes> Controlled Natural Language;
-<consists of> *polymorphic* Nodes;
-<consists of> Transitions;
-<consists of> Functions;
-<consists of> Attributes;
-<consists of> Relations;
-
-# Knowledge Graph [Representation]
-<consists of> Nodes;
-<consists of> Edges;
-
-# Nodes [Representation]
-<can be> Concepts;
-<can be> People;
-<can be> Places;
-<can be> Substances;
-
-# Edges [Representation]
-<can be> Relations;
-<can be> Attributes;
-
-# Relations [Representation]
-<is a> Edge;
-
-# Attributes [Representation]
-<is a> Edge;
-
-# Functions [Representation]
-<is a> *derived* Attribute;
-
-# Transitions [Representation]
-<is a> *special* Node;
-<have> Prior State;
-<have> Post State;
-
-# Controlled Natural Language [Language]
-<is a> *special* Language;
-```
-
-## Reasoning
-
-nodeBook is not merely a drawing tool. It is a tiny semantic computer that helps you understand how logic and reasoning work.
-
-### A simple and famous example
-
-If we write the following CNL statements, we get the graph shown below:
-
-```cnl
-# Socrates [individual]
-<member_of> Greek;
-
-# Greek [class]
-<is_a> Human;
-
-# Human [class]
-<is_a> Mortal;
-
-# Mortal [class]
-```
-
-```nodeBook
-# Socrates [individual]
-<member_of> Greek;
-
-# Greek [class]
-<is_a> Human;
-
-# Human [class]
-<is_a> Mortal;
-
-# Mortal [class]
-```
-
-These are interactive graphs. Use your mouse or touchscreen to select a node and drag it around. Click a node to see its details. Use the toolbar icons to zoom in, zoom out, fit to view, pan, validate, hide or show inferred edges, and more.
-
-## Process Maps
-
-nodeBook can also express processes -- for example, graphically representing photosynthesis.
-
-### Photosynthesis
-
-```nodeBook
-# Photosynthesis [Transition]
-<has prior_state> 6 CO2;
-<has prior_state> 6 H2O;
-<has prior_state> Sunlight;
-<has post_state> Glucose;
-<has post_state> 6 O2;
-
-# CO2 [Molecule]
-# H2O [Molecule]
-# Sunlight [Energy]
-# Glucose [Molecule]
-# O2 [Molecule]
-```
-
-When you click on the green transition bar, nodeBook simulates the chemical reaction. You can specify both the reactants required and how many molecules take part. Here are the CNL statements that generate this graph:
-
-```cnl
-# Photosynthesis [Transition]
-<has prior_state> 6 CO2;
-<has prior_state> 6 H2O;
-<has prior_state> Sunlight;
-<has post_state> Glucose;
-<has post_state> 6 O2;
-
-# CO2 [Molecule]
-# H2O [Molecule]
-# Sunlight [Energy]
-# Glucose [Molecule]
-# O2 [Molecule]
-```
-
-## Functions
-
-We can define computed attributes based on the properties of other nodes. In the example below, we define speed given distance and time:
-
-```nodeBook
-# distance
-value: 100;
-
-# time
-value: 10;
-
-# computeSpeed [Function]
-<input> distance;
-<input> time;
-<output> speed;
-definition: distance / time;
-
-# speed
-```
-
-The CNL statements:
-
-```cnl
-# distance
-value: 100;
-
-# time
-value: 10;
-
-# computeSpeed [Function]
-<input> distance;
-<input> time;
-<output> speed;
-definition: distance / time;
-
-# speed
-```
-
-A function is represented like a chemical reaction: inputs on the left-hand side, outputs on the right. Click the transition bar to evaluate the expression and see the computed value of speed.
-
-### Attribute abbreviations
-
-When input nodes have long attribute names, use `{abbrev}` to create short aliases for use in definitions:
-
-```nodeBook
-# Hydrogen [Element]
-number of protons {p}: 1;
-number of neutrons {n}: 0;
-
-# atomicMass [Function]
-<input> Hydrogen;
-<output> mass;
-definition: p + n;
-
-# mass
-```
-
-The CNL statements for assigning alias symbols to verbose attributes:
-
-```cnl
-# Hydrogen [Element]
-number of protons {p}: 1;
-number of neutrons {n}: 0;
-
-# atomicMass [Function]
-<input> Hydrogen;
-<output> mass;
-definition: p + n;
-
-# mass
-```
-
-### Chaining functions
-
-The result of one function can become the input to another. Here is a real-world formula combining multiple operators: $KE = \frac{1}{2} m v^2$.
-
-```nodeBook
-# mass
-value: 10;
-
-# velocity
-value: 3;
-
-# squareV [Function]
-<input> velocity;
-<output> v_squared;
-definition: velocity ^ 2;
-
-# v_squared
-
-# kineticEnergy [Function]
-<input> mass;
-<input> v_squared;
-<output> KE;
-definition: 0.5 * mass * v_squared;
-
-# KE
-```
-
-CNL statements:
-
-```cnl
-# mass
-value: 10;
-
-# velocity
-value: 3;
-
-# squareV [Function]
-<input> velocity;
-<output> v_squared;
-definition: velocity ^ 2;
-
-# v_squared
-
-# kineticEnergy [Function]
-<input> mass;
-<input> v_squared;
-<output> KE;
-definition: 0.5 * mass * v_squared;
-
-# KE
-```
-
-### Parsing algebraic equations
-
-nodeBook parses algebraic equations in order of operations, making nested computations graphically intuitive. Assign values to the variables to simulate them:
-
-```cnl
-expression: sqrt(x^2 + y^2);
-```
-
-```nodeBook
-expression: sqrt(x^2 + y^2);
-```
-
-## Queries and Transitive Inference
-
-The built-in schema declares `is_a` and `part_of` as transitive relations. You can query facts from your graph using Wh-words (what, who, where, when, how), and nodeBook will reveal the full inferred chain:
-
-```nodeBook
-# Dog [species]
-<is_a> Mammal;
-<is_a> what;
-
-# Cat [species]
-<is_a> Mammal;
-<is_a> what;
-
-# Mammal [class]
-<is_a> Vertebrate;
-
-# Vertebrate [phylum]
-<is_a> Animal;
-
-# Animal [kingdom]
-
-who <is_a> Animal;
-```
-
-Note the query statements that use "what" and "who" in the example below. Results appear below the graph.
-
-```cnl
-# Dog [species]
-<is_a> Mammal;
-<is_a> what;
-
-# Cat [species]
-<is_a> Mammal;
-<is_a> what;
-
-# Mammal [class]
-<is_a> Vertebrate;
-
-# Vertebrate [phylum]
-<is_a> Animal;
-
-# Animal [kingdom]
-
-who <is_a> Animal;
-```
-
-- `<is_a> what;` under Dog shows: Mammal, Vertebrate, *and* Animal (the full transitive chain)
-- `who <is_a> Animal;` at graph level finds everything that is (directly or transitively) an Animal
-
-You can also write Prolog-style queries for more advanced reasoning:
-
-```cnl
-?- relation(Dog, X, is_a).
-```
-
-## Polymorphic Nodes (Morphs)
-
-Nodes can have multiple states using `## Morph Name` sub-headings. Each morph carries its own attributes and relations. Click a node in the graph to switch between its states:
-
-```nodeBook
-# Water [Molecule]
-molecular formula: "H2O";
-state: "liquid";
-
-## Ice
-state: "solid";
-temperature: 0 *Celsius*;
-
-## Steam
-state: "gas";
-temperature: 100 *Celsius*;
-```
-
-```cnl
-# Water [Molecule]
-molecular formula: "H2O";
-state: "liquid";
-
-## Ice
-state: "solid";
-temperature: 0 *Celsius*;
-
-## Steam
-state: "gas";
-temperature: 100 *Celsius*;
-```
-
-When you click on the Water node in the graph, a morph selector appears. Switching between Ice, Steam, and the basic state changes the visible attributes.
-
-## Transactions
-
-nodeBook also supports double-entry bookkeeping. Please see [Transactions](https://nodebook.co.in/n/nodeBook_transactions) for a full walkthrough.
-
----
-
-## nodeBook CNL Reference
-
-Write structured knowledge in plain English. Each `# Node [Type]` declares a concept; relations and attributes describe it. The graph renders automatically.
-
-### Nodes
-
-```
-# Node Name                     — basic node
-# Node Name [Type]              — node with a type
-# **adjective** Node [Type]     — node with an adjective (bold in graph)
-# *quantifier* Node [Type]      — node with a quantifier (shows as for-all or there-exists symbol)
-```
-
-**Built-in types:** `class`, `individual`, `Transition`, `Function`, `Transaction`, `Account`, `Asset`, `Liability`, `Equity`, `Revenue`, `Expense`, `Element`, `Molecule`, `Substance`, `Person`, `Organization`, `Place`, `Concept`, `Object`
-
-### Attributes
-
-```
-attribute: value;               — basic attribute
-has attribute: value;           — same (the "has" prefix is optional)
-attribute: 42 *unit*;           — attribute with a unit
-attribute {a}: 42;              — attribute with abbreviation for use in definitions
-attribute: value ++adverb++;    — attribute with an adverb qualifier
-attribute: value [modality];    — attribute with a modality qualifier
-```
-
-### Relations (Edges)
-
-```
-<relation name> Target;         — directed edge to another node
-<relation> **adj** Target;      — edge to a target with an adjective
-<relation> 6 Target;            — weighted edge (arc weight in Petri nets)
-```
-
-**Built-in relations:** `is_a` (transitive), `member_of`, `instance_of`, `part_of` (transitive), `has prior_state`, `has post_state`, `debit`, `credit`, `inflow`, `outflow`, `provides`, `receives`
-
-### Morphs (Polymorphic States)
-
-```
-# Water [Molecule]              — declare a node
-molecular formula: "H2O";
-
-## Ice                          — morph (under a # node)
-    state: "solid";             — morph-specific attribute
-    <bonds with> Crystal;       — morph-specific edge
-
-## Steam                        — another morph
-    state: "gas";
-```
-
-### Processes (Petri Nets)
-
-```
-# Reaction [Transition]         — transition node
-<has prior_state> 6 CO2;        — input (consumed when fired)
-<has post_state> Glucose;       — output (produced when fired)
-```
-
-Shorthand aliases: `<input>` = `<has prior_state>`, `<output>` = `<has post_state>`
-
-### Functions (Computed Values)
-
-```
-# computeSpeed [Function]       — function transition
-<input> distance;               — input node
-<input> time;                   — another input
-<output> speed;                 — output node
-definition: distance / time;    — expression using attribute values/abbreviations
-```
-
-Supported operators: `+`, `-`, `*`, `/`, `^`, and functions like `sqrt()`, `pow()`, `log()`, `abs()`, etc.
-
-### Algebraic Expressions
-
-```
-expression: sqrt(x^2 + y^2);   — parses into a Petri net of operators and variables
-```
-
-### Mind Maps
-
-```
-# Root Topic <relation label>   — root node with a shared relation
-- Branch A                      — first child
-  - Leaf 1                      — nested child
-  - Leaf 2
-- Branch B
-```
-
-### Queries
-
-**Wh-word queries** (inline or graph-level):
-
-```
-<is_a> what;                    — under a node: what is this node an is_a of?
-<how> Target;                   — under a node: how does this relate to Target?
-attribute: what;                — under a node: what is this attribute's value?
-who <is_a> Animal;              — graph-level: who is_a Animal (transitively)?
-what <part_of> Cell;            — graph-level: what is part_of Cell?
-```
-
-**Prolog queries:**
-
-```
-?- relation(Dog, X, is_a).     — find all X where Dog is_a X
-?- attribute(X, mass, V).      — find nodes with a mass attribute
-```
-
-### Descriptions
+The language is called *Controlled Natural Language* (CNL): short sentences that both people and computers can read. Write them in a block:
 
 ````
-# Water [Molecule]
+```nodeBook
+# Bee
+<visits> Flower;
+```
+````
+
+[TOC]
+
+## Things
+
+| Write | It means |
+|---|---|
+| `# Dog` | a thing |
+| `# Dog [class]` | a kind of thing |
+| `# Fido [individual]` | one particular thing |
+| `# Dog [Animal]` | a dog **is a** kind of animal |
+| `# Newton (Physicist)` | Newton is **one of** the physicists |
+| `# **wild** Dog` | a thing with an adjective. It is different from *Dog* |
+| `# *all* Dogs` · `# *some* Dogs` | how many of them |
+| `# Water/पानी` | a name in two languages. Later, *Water* alone means the same thing |
+
+The same name always means the same thing. Capital letters don't matter, and *Dog* and *Dogs* are the same.
+
+To explain a thing in more words, write a `description` block below its name. The text appears when somebody clicks the thing.
+
+````
+# Water
 ```description
-Water is a chemical substance with the formula H2O.
-It is essential for all known forms of life.
+Water covers most of the Earth.
 ```
 ````
 
-(The description text is shown when you click the node in the graph.)
+Lessons: [Things and relations](/s/lesson-relations) · [Kinds and examples](/s/lesson-classes) · [Saying it precisely](/s/lesson-precision)
 
-### Accounting
+## Relations
+
+Relations stand below the thing that they start from. You can use any words, in any language, but they have to read well **along the arrow**. In Hindi, write *मछली* `<का घर है>` *पानी* and not `<में रहती है>`, because *में* would belong to the fish.
+
+| Write | It means |
+|---|---|
+| `<eats> Grass;` | a relation to another thing |
+| `<eats> **fresh** Grass;` | to a thing with an adjective |
+| `!<can> Fly;` | **not**: this relation is not true |
+
+nodeBook knows what follows from these relations:
+
+| Relation | It means | The other way round |
+|---|---|---|
+| `<is_a>` | every one of these is also one of those | `<includes>` |
+| `<instance_of>` · `<member_of>` | this one belongs to that kind or group | `<has_instance>` · `<has_member>` |
+| `<part_of>` | it is a part of that | `<has_part>` |
+
+*is a*, *are* and *type of* are understood as `is_a`.
+
+Lessons: [Things and relations](/s/lesson-relations) · [Conclusions](/s/lesson-conclusions)
+
+## Properties
+
+| Write | It means |
+|---|---|
+| `colour: brown;` | a property and its value |
+| `length: 2 *m*;` | with a unit |
+| `speed: 110 *km/h* ++about++;` | with an adverb |
+| `legs: 4 [usually];` | how certain it is |
+| `!colour: green;` | it is **not** green |
+| `number of protons {p}: 1;` | with a short name for formulas |
+
+Lessons: [Properties](/s/lesson-properties) · [Saying it precisely](/s/lesson-precision)
+
+## Mind maps
 
 ```
-currency: INR;                  — set currency (INR, USD, EUR, GBP, JPY, etc.)
-
-# Cash [Asset]                  — account node
-balance: 50000;                 — initial balance
-
-# Buy Inventory [Transaction]   — transaction (fires automatically)
-date: 2026-01-15;
-<debit> 25000 Inventory;        — debit side
-<credit> 25000 Cash;            — credit side
+# Cell <consists of>
+- Nucleus
+  - Chromosomes
+- Cytoplasm
 ```
 
-### Schema Validation
+One relation for the whole map, then a list. Indent a line to put it under the one before.
 
-Define custom schemas in a separate code fence to validate your graphs:
+Lesson: [Mind maps](/s/lesson-mindmap)
+
+## States
+
+```
+# Water
+state: liquid;
+
+## Ice
+state: solid;
+temperature: 0 *Celsius*;
+```
+
+The lines below `##` are true only in that state.
+
+Lesson: [One thing, different states](/s/lesson-states)
+
+## Processes
+
+```
+# Photosynthesis [Transition]
+<input> 6 CO2;
+<input> 6 H2O;
+<output> Glucose;
+<output> 6 O2;
+```
+
+A number before the name says how many are needed or made each time. These words mean the same:
+
+| Goes in | Comes out |
+|---|---|
+| `<input>` · `<reactant>` · `<has prior_state>` | `<output>` · `<product>` · `<has post_state>` |
+
+Lesson: [Processes that run](/s/lesson-processes)
+
+## Calculations
+
+```
+# distance
+value: 100;
+
+# time
+value: 8;
+
+# findSpeed [Function]
+<input> distance;
+<input> time;
+<output> speed;
+definition: distance / time;
+```
+
+You can use `+ - * / ^`, brackets, `sqrt()`, `log()`, `sin()` and other functions. A single line such as `expression: (a + b) * c;` draws the whole calculation, one bar for each operation.
+
+Lesson: [Calculations and accounts](/s/lesson-calculations) · In detail: [formulas](/s/expressions-definitions)
+
+## Accounts
+
+```
+currency: INR;
+
+# Cash [Asset]
+balance: 1000;
+
+# Buy books [Transaction]
+<debit> 250 Books;
+<credit> 250 Cash;
+```
+
+The kinds of accounts are `[Asset]`, `[Liability]`, `[Equity]`, `[Revenue]` and `[Expense]`. In each transaction, debits and credits have to be equal.
+
+Lesson: [Calculations and accounts](/s/lesson-calculations) · In detail: [accounts](/s/nodeBook_transactions)
+
+## Questions
+
+| Write | It asks |
+|---|---|
+| `who <is_a> Animal;` | on a line of its own: which kinds of animals are there? |
+| `who <instance_of> Animal;` | on a line of its own: which particular things are animals? |
+| `<is_a> what;` | below a thing: what is it? |
+| `<how> Mammal;` | below a thing: how is it related to *Mammal*? |
+| `legs: what;` | below a thing: what is the value? |
+| `?- relation(dog, X, is_a).` | a question in Prolog |
+
+Lesson: [Questions](/s/lesson-questions) · In detail: [questions](/s/queries)
+
+## Vocabulary
 
 ````
 ```nodeBook-schema
-nodeType: Planet, A celestial body, parent: Object
+nodeType: Planet, A body that orbits a star, parent: Object
 relationType: orbits, One body orbits another, domain: Planet, range: Star
-attributeType: diameter, float, Size measurement, unit: km, domain: Planet
+attributeType: diameter, float, Size, unit: km, domain: Planet
 ```
 ````
 
-Click the shield icon above the graph to validate against all loaded schemas.
+Click the shield above a graph to check it against the vocabulary.
+
+Lesson: [A shared vocabulary](/s/lesson-vocabulary) · In detail: [schemas](/s/schema-management)
+
+## Kinds of blocks
+
+| Block | What it does |
+|---|---|
+| ` ```nodeBook ` | draws a graph |
+| ` ```nodeBook-schema ` | a vocabulary for the graphs of this page |
+| ` ```nodeBook-analyze ` | finds things and relations in a text. Lesson: [From a text to a graph](/s/lesson-text) |
+| ` ```cnl ` | shows the sentences in colour, without a graph |
+
+## Buttons above a graph
+
+| Button | What it does |
+|---|---|
+| **1** | how often there is enough for each process at the start |
+| ↺ | starts a process again |
+| calculator | calculates everything, or records all transactions |
+| `< >` | shows the sentences instead of the graph |
+| **+** **−**, frame | bigger, smaller, show everything |
+| **auto** | another arrangement of the same graph |
+| full screen | good for showing a graph to a class |
+| mouse | lets you move and zoom the graph with the mouse |
+| shield | checks the words against the vocabulary |
+| funnel, network | show or hide conclusions |
+| magnifying glass | shows or hides the answers to questions |
+| boxes | draws each kind inside the kind that it belongs to |
+| picture, file | save the graph as PNG or SVG |
+
+Some buttons appear only when a graph needs them. Your page also shows a [graph score](/s/graph-score) in the sidebar. It tells you which parts of the language you have used.
 
 ---
 
-## Tips
-
-- **Real-time collaboration** -- share the note URL and edit together
-- **Combine extensions** -- use nodeBook, mermaid, math ($\LaTeX$), and standard Markdown all in one note
-- **Pan & zoom** graphs with the mouse wheel; drag nodes to rearrange
-- **Export** graphs as PNG or SVG using the toolbar buttons
-- **Source toggle** -- click the code icon (`</>`) above a graph to view syntax-highlighted CNL source (copy-paste ready)
-- **Dark mode** -- nodeBook graphs adapt automatically to light and dark themes
-- **Click nodes** to inspect their attributes, morphs, and relations in a detail panel
-- **Inferred edges** -- toggle the inference icon to show or hide transitively derived relations, with proof paths
-
-| Extension | Code fence | What it does |
-|-----------|-----------|--------------|
-| **nodeBook** | ` ```nodeBook ` | Build knowledge graphs using Controlled Natural Language (CNL) |
-| **cnl** | ` ```cnl ` | Display syntax-highlighted CNL source (no graph) |
-
----
-
-**nodeBook** is a place to write notes together. Code fences turn plain text into knowledge graphs -- right inside your notes.
-
----
-
-*Create your own notes at [/new](/new) or explore the [features demo](/n/features).*
+[Tutorial](/s/tutorial) · [Examples](/s/examples) · [Features of a page](/s/features)

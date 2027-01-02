@@ -1,13 +1,15 @@
 ## Welcome to nodeBook
 
-A collaborative knowledge graph and smart notes platform.
+Draw what you know, and see what follows from it.
 
-Build **concept maps**, run **Petri net simulations** with weighted arcs, and create **mind maps** — all in plain English using Controlled Natural Language.
+**[Draw on the canvas](/canvas)** -- Connect things with named relations. No account needed
 
-**[nodeBook & Ledger Documentation](/n/nodeBook)** -- Knowledge graphs, Petri nets, mind maps, and personal accounting
+**[Tutorial](/s/tutorial)** -- Learn nodeBook in 12 short lessons
 
-**[Features Demo](/n/features)** -- Explore all available markdown and embedding features
+**[Examples by subject](/s/examples)** -- Graphs to play with and to copy
 
-**[Create a new note](/new)** -- Start writing and collaborating
+**[Features of a page](/s/features)** -- Text, math, charts, videos, and working together
+
+**[Create a new page](/new)** -- Start writing
 
 **[Source Code](https://github.com/gnowgi/hedgedoc-nb)** -- Released under AGPL-3.0

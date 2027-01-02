@@ -550,12 +550,13 @@
         "imprint": "Imprint"
       },
       "demoNotes": {
-        "header": "Demo Notes",
+        "header": "Learn nodeBook",
         "tutorial": "Tutorial",
         "canvas": "Draw on the canvas",
         "canvasGuide": "Guide to the canvas",
-        "nodeBook": "nodeBook & Ledger",
-        "features": "Features Demo"
+        "examples": "Examples by subject",
+        "nodeBook": "The nodeBook language",
+        "features": "Features of a page"
       },
       "project": {
         "header": "Project",
