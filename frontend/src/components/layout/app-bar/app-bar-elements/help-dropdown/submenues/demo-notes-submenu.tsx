@@ -8,6 +8,7 @@ import { TranslatedDropdownItem } from '../translated-dropdown-item'
 import React, { Fragment } from 'react'
 import {
   Book as IconBook,
+  Collection as IconCollection,
   Diagram2 as IconDiagram,
   Mortarboard as IconMortarboard,
   QuestionCircle as IconQuestionCircle,
@@ -21,14 +22,15 @@ export const DemoNotesSubmenu: React.FC = () => {
   return (
     <Fragment>
       <DropdownHeader i18nKey={'appbar.help.demoNotes.header'} />
-      <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.tutorial'} icon={IconMortarboard} href={'/n/tutorial'} />
       <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.canvas'} icon={IconDiagram} href={'/canvas'} />
       <TranslatedDropdownItem
         i18nKey={'appbar.help.demoNotes.canvasGuide'}
         icon={IconQuestionCircle}
         href={'/s/canvas-guide'}
       />
-      <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.nodeBook'} icon={IconBook} href={'/n/nodeBook'} />
+      <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.tutorial'} icon={IconMortarboard} href={'/s/tutorial'} />
+      <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.examples'} icon={IconCollection} href={'/s/examples'} />
+      <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.nodeBook'} icon={IconBook} href={'/s/nodeBook'} />
       <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.features'} icon={IconStars} href={'/n/features'} />
     </Fragment>
   )

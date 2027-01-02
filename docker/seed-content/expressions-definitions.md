@@ -1,86 +1,24 @@
 ---
-title: Function Transitions & Expressions
-description: Computable Petri net transitions — evaluate definitions, chain functions, and auto-generate data-flow networks from expressions
+title: Formulas in Detail
+description: Calculations in nodeBook graphs - functions, short names, and whole expressions as graphs
 tags:
   - nodebook
-  - tutorial
-  - functions
-  - petri-net
-  - expressions
+  - reference
 ---
 
-# Function Transitions & Expressions
+# Formulas in detail
 
-nodeBook extends the Petri net model with **computable transitions**. A `[Function]` is a transition that carries a `definition:` attribute — when fired, it reads numeric values from its input places, evaluates the definition using [math.js](https://mathjs.org/), and writes the result to its output places.
+New to calculations? Start with the lesson [Calculations and accounts](/s/lesson-calculations).
 
-This turns a knowledge graph into a **semantic computer**: the graph doesn't just *describe* relationships, it *computes* through them.
+- The names in a formula are the names of the things that go in, written as after `#`, with capital and small letters.
+- A name in a formula can't have spaces. Write `v_squared`, or give the thing a short name as shown below.
+- Nothing is used up: a number can go into several formulas.
 
 [TOC]
 
----
+## Mathematical functions
 
-## 1. Basic Function: Sum of Two Values
-
-The simplest case — two input places, one Function transition, one output place.
-
-```nodeBook
-# protons
-value: 1;
-
-# neutrons
-value: 0;
-
-# computeMass [Function]
-<input> protons;
-<input> neutrons;
-<output> mass_number;
-definition: protons + neutrons;
-
-# mass_number
-```
-
-**What you see:**
-- `protons` and `neutrons` are **circles** (places) showing their values
-- `computeMass` is a **purple rounded bar** (Function transition) labeled `f(x) = protons + neutrons`
-- `mass_number` is an empty output place
-- Click the transition or press **Evaluate All** to fire it
-- The output place shows `= 1`
-
-**How it works:**
-1. `value:` attributes give places their initial numeric values
-2. `<input>` connects a place as an input arc (alias for `<has prior_state>`)
-3. `<output>` connects a place as an output arc (alias for `<has post_state>`)
-4. `definition:` tells the Function what to compute — variable names match the `# heading` names of input places
-
----
-
-## 2. Division and Other Operators
-
-All standard arithmetic operators work in definitions.
-
-```nodeBook
-# distance
-value: 100;
-
-# time
-value: 10;
-
-# computeSpeed [Function]
-<input> distance;
-<input> time;
-<output> speed;
-definition: distance / time;
-
-# speed
-```
-
-Fire the transition → `speed = 10`.
-
----
-
-## 3. Built-in Math Functions
-
-Definitions support `sqrt()`, `abs()`, `log()`, `exp()`, `sin()`, `cos()`, `tan()`, `pow()`, and constants `pi` and `e`.
+Formulas can use `+ - * / ^`, brackets, `sqrt()`, `abs()`, `log()`, `exp()`, `sin()`, `cos()`, `tan()`, `pow()`, and constants `pi` and `e`.
 
 ```nodeBook
 # radius
@@ -94,13 +32,11 @@ definition: pi * radius ^ 2;
 # area
 ```
 
-Fire → `area = 78.5398` (i.e. $\pi \times 25$).
+Click the bar: `area = 78.5398` (i.e. $\pi \times 25$).
 
----
+## One result goes into the next formula
 
-## 4. Chaining Functions
-
-When one Function's output feeds into another Function's input, **Evaluate All** fires them in the correct order using topological sorting.
+The result of one function can go into another. The calculator button works out everything in the right order.
 
 ```nodeBook
 # a
@@ -129,15 +65,13 @@ definition: sum_ab * c;
 # result
 ```
 
-**Evaluate All** fires `sumAB` first (producing `sum_ab = 7`), then `multiply` (producing `result = 14`).
+First `sumAB` gives 7, then `multiply` gives 14.
 
 This is equivalent to the expression $(a + b) \times c = (3 + 4) \times 2 = 14$.
 
----
+## Short names for long properties
 
-## 5. Attribute Abbreviations `{x}`
-
-When input places have long attribute names, use `{abbrev}` to create short aliases for definitions.
+Properties can have long names. Give them a short one in curly brackets, and use it in the formula.
 
 ```nodeBook
 # Hydrogen [Element]
@@ -152,86 +86,35 @@ definition: p + n;
 # mass
 ```
 
-The definition `p + n` resolves the abbreviations:
-- `p` → value of "number of protons" on Hydrogen → `1`
-- `n` → value of "number of neutrons" on Hydrogen → `0`
+In the formula `p + n`:
+- `p` is the "number of protons" of hydrogen, 1
+- `n` is the "number of neutrons" of hydrogen, 0
 
 Result: `mass = 1`.
 
----
+## A whole expression as a graph
 
-## 6. Expression Directive (Auto-Generated Petri Net)
-
-The `expression:` directive automatically decomposes a math expression into a full Petri net — each operator becomes a Function transition, each variable becomes an input place, and intermediate results get their own places.
+Write `expression:` on a line of its own. Each operation becomes a bar, and each letter a number that you can set. So the graph shows the order of operations.
 
 ```nodeBook
 expression: (a + b) * c;
 ```
 
-This auto-generates:
-- **3 input places**: `a`, `b`, `c`
-- **2 Function transitions**: `+` (adds `a` and `b`) and `*` (multiplies the sum by `c`)
-- **2 result places**: an intermediate result from `+`, and the final result from `*`
-- All the `<input>`/`<output>` arcs connecting them
-
-Set values on `a`, `b`, `c` and click **Evaluate All** to watch computation flow through the network.
-
-### A more complex equation
+Click *a*, *b* and *c* to give them numbers, then click the calculator button. A longer one:
 
 ```nodeBook
 expression: sqrt(x^2 + y^2);
 ```
 
-This decomposes the Pythagorean distance formula into:
-- Input places `x` and `y`
-- `^` transitions for squaring
-- `+` transition for summing squares
-- `sqrt` transition for the final result
+## Formulas among other knowledge
 
----
-
-## 7. Physics Example: Kinetic Energy
-
-A real-world formula combining multiple operators: $KE = \frac{1}{2} m v^2$.
-
-```nodeBook
-# mass
-value: 10;
-
-# velocity
-value: 3;
-
-# squareV [Function]
-<input> velocity;
-<output> v_squared;
-definition: velocity ^ 2;
-
-# v_squared
-
-# kineticEnergy [Function]
-<input> mass;
-<input> v_squared;
-<output> KE;
-definition: 0.5 * mass * v_squared;
-
-# KE
-```
-
-**Evaluate All** fires in order:
-1. `squareV` → `v_squared = 9`
-2. `kineticEnergy` → `KE = 0.5 * 10 * 9 = 45`
-
----
-
-## 8. Mixing Knowledge Graph and Computation
-
-Functions integrate with the rest of nodeBook's knowledge graph features. You can combine typed nodes, relations, and computations in one graph.
+Things, relations and formulas can stand in one graph.
 
 ```nodeBook
 # Earth [Planet]
 <is a> Terrestrial Planet;
-orbital radius {r}: 149.6;
-orbital period {T}: 365.25;
+orbital radius {r}: 149.6 *million km*;
+orbital period {T}: 365.25 *days*;
 
 # computeSpeed [Function]
 <input> Earth;
@@ -243,66 +126,8 @@ definition: 2 * pi * r / T;
 # Terrestrial Planet [Class]
 ```
 
-The Function reads abbreviated attributes `r` and `T` from the typed `Earth` node and computes the orbital speed ($2\pi r / T$).
+The formula takes `r` and `T` from the properties of the Earth: $2\pi r / T$, in millions of kilometres per day.
 
 ---
 
-## Syntax Reference
-
-### Function Transition
-
-```
-# functionName [Function]
-<input> inputPlace;
-<output> outputPlace;
-definition: math expression;
-```
-
-- `[Function]` is a subtype of `[Transition]` — it renders as a purple rounded bar
-- Variable names in the definition must match the `# heading` names of input places, or abbreviations defined with `{x}` syntax
-- Multiple inputs and outputs are supported
-
-### Place Values
-
-```
-# placeName
-value: 42;
-```
-
-- `value:` sets the initial numeric value of a place
-- Places with `value:` start with 1 token; places without start with 0
-
-### Abbreviations
-
-```
-# nodeName [Type]
-long attribute name {x}: 42;
-```
-
-- `{x}` after the attribute name creates a short alias
-- Definitions can reference `x` instead of the full attribute name
-- Abbreviations are scoped to the nodeBook block
-
-### Expression Directive
-
-```
-expression: mathematical expression;
-```
-
-- Placed at the top level of a nodeBook block (not under any `# heading`)
-- Auto-generates the full Petri net decomposition
-- Supported operators: `+`, `-`, `*`, `/`, `^`
-- Supported functions: `sqrt()`, `abs()`, `log()`, `exp()`, `sin()`, `cos()`, `tan()`
-
-### Relation Aliases
-
-| Alias | Expands to | Meaning |
-|-------|-----------|---------|
-| `<input>` | `<has prior_state>` | Input arc: place feeds into transition |
-| `<output>` | `<has post_state>` | Output arc: transition produces into place |
-| `<debit>` | `<has post_state>` | Accounting: debit an account |
-| `<credit>` | `<has prior_state>` | Accounting: credit an account |
-
----
-
-*See also: [nodeBook overview](/n/nodeBook) | [Transitions](/n/transitions) | [Transactions](/n/nodeBook_transactions) | [Features](/n/features) | [Create a new note](/new)*
+[All lessons](/s/tutorial) · [Examples](/s/examples) · [The nodeBook language](/s/nodeBook)

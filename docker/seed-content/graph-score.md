@@ -182,3 +182,7 @@ temperature: 100 *Celsius*;
 | **Total**    | **100** |                                  |
 
 All thresholds are **level-based** (not linear) — you jump to the next tier by crossing a threshold, not by incremental progress.
+
+---
+
+[Examples by subject](/s/examples) · [Tutorial](/s/tutorial) · [Draw your own](/canvas)

@@ -57,12 +57,12 @@ This is a success admonition.
 #### Task Lists
 - [x] Learn markdown basics
 - [x] Open nodeBook
-- [ ] Draw my first graph
+- [ ] Draw my [first graph](/canvas)
 - [ ] Collaborate with others
 
 ### Links
 
-- [Tutorial](/n/tutorial) — a link to another page
+- [Tutorial](/s/tutorial) — a link to another page
 - [Wikipedia](https://www.wikipedia.org) — a link to another website
 
 ### Tables
@@ -79,13 +79,9 @@ This is a success admonition.
 
 You can drag and drop images directly into the editor, or use standard markdown image syntax.
 
-## nodeBook
+## nodeBook graphs
 
-Write short sentences in a ` ```nodeBook ` block, and nodeBook draws the graph. Start with the [Tutorial](/n/tutorial), or see [nodeBook & Ledger](/n/nodeBook) for everything it can do.
-
-### Concept Map
-
-A line that starts with `#` names a concept. The lines below it say how it is related to others.
+Write short sentences in a ` ```nodeBook ` block, and nodeBook draws the graph. Or [draw it on the canvas](/canvas), and nodeBook writes the sentences.
 
 ```nodeBook
 # Cow [Animal]
@@ -97,73 +93,22 @@ legs: 4;
 <needs> Sunlight;
 ```
 
-### Mind Map
-
-One relation for the whole map, and a simple list below it.
-
-```nodeBook
-# Cell <consists of>
-- Nucleus
-  - Chromosomes
-  - Nucleolus
-- Cytoplasm
-  - Ribosomes
-  - Golgi Complex
-- Plasma membrane
-```
-
-### Process
-
-A `[Transition]` changes some things into others. Click the green bar to run it. Learn more in the lesson on [transitions](/n/tutorial-12-transitions).
+A graph can also run a process. Click the green bar:
 
 ```nodeBook
 # Photosynthesis [Transition]
-<has prior_state> Water;
-<has prior_state> Carbon dioxide;
-<has post_state> Glucose;
-<has post_state> Oxygen;
+<input> Water;
+<input> Carbon dioxide;
+<input> Sunlight;
+<output> Glucose;
+<output> Oxygen;
 ```
 
-### Things That Change
-
-A `##` line describes another form of the same thing. Click the frog to switch between the forms. Learn more in the lesson on [morphs](/n/tutorial-10-morphs).
-
-```nodeBook
-# Frog [class]
-habitat: land;
-<eats> Insects;
-
-## tadpole
-habitat: water;
-<eats> Algae;
-```
-
-### Asking Questions
-
-nodeBook can find answers that follow from what you wrote. Learn more in the lesson on [queries](/n/tutorial-9-queries).
-
-```nodeBook
-# Animal [class]
-
-# Mammal [class]
-<is_a> Animal;
-
-# Dog [class]
-<is_a> Mammal;
-
-# Fido [individual]
-<instance_of> Dog;
-
-who <is_a> Animal;
-```
-
-### Drawing Instead of Typing
-
-On the [nodeBook canvas](/canvas) you draw the graph, and nodeBook writes the sentences for you. See the [guide to the canvas](/n/canvas-guide).
+There is much more: mind maps, conclusions, questions, states, formulas and accounts. Learn it in the [tutorial](/s/tutorial), or see the [examples by subject](/s/examples).
 
 ## Ledger
 
-Keep simple accounts in a ` ```ledger ` block. The totals and charts are worked out for you. Learn more in the lesson on [accounting](/n/tutorial-17-accounting).
+Keep simple accounts in a ` ```ledger ` block. The totals and charts are worked out for you. To see money move between accounts as a graph, use [transactions](/s/nodeBook_transactions).
 
 ```ledger
 @account Wallet 100.00

@@ -257,7 +257,8 @@ export async function executePrologQueries(
       await queryAsync(session, goal)
       const { formatted } = await collectAnswers(session, limit)
 
-      const bindings = formatted.map(parseFormattedAnswer)
+      // Prolog finds the same answer once for each way to prove it
+      const bindings = [...new Set(formatted)].map(parseFormattedAnswer)
       results.push({
         queryId: query.id,
         goalString: query.goalString,

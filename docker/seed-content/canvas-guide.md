@@ -39,7 +39,7 @@ You can draw or write. If you change one, the other changes too.
 
 The canvas never lets you leave a relation without a name. The name is the knowledge: *whale — mammal* says little, *whale **is a** mammal* says a lot.
 
-*is a*, *are* and *type of* mean the same to nodeBook. Write names in the singular, *Whale* and not *Whales*, because nodeBook takes them for two different things.
+*is a*, *are* and *type of* mean the same to nodeBook. *Whale* and *Whales* are the same thing to it, and so are *whale* and *Whale*.
 
 ## Start from an example
 
@@ -74,7 +74,7 @@ An amount in the graph says how much **each run** needs: *3 eggs* means that one
 
 ## One thing in different states
 
-A tadpole and a frog are the same animal at different times. Ice and steam are both water. In nodeBook these are **states** of one node. (The tutorial calls them *morphs*.)
+A tadpole and a frog are the same animal at different times. Ice and steam are both water. In nodeBook these are **states** of one node.
 
 1. Tap the node, then **Add state**, and write its name: *tadpole*.
 2. You now see the node in this state. What you add now is true only in this state.
@@ -113,7 +113,7 @@ If you want fixed positions, move the nodes as you like and then save a **pictur
 
 - *"nodeBook doesn't understand line 3"*: this line isn't a sentence that nodeBook knows. It is kept, but it is not in the graph.
 - Two nodes became one: nodes with the same name are the same node. Give them different names.
-- Want to learn the sentences? Start with the [tutorial](/n/tutorial).
+- Want to learn the sentences? Start with the [tutorial](/s/tutorial), or look at [examples by subject](/s/examples).
 
 ---
 
@@ -146,6 +146,8 @@ If you want fixed positions, move the nodes as you like and then save a **pictur
 | गलती वापस लेना | ऊपर **↺** |
 
 हर संबंध का नाम लिखना ज़रूरी है, क्योंकि ज्ञान उसी नाम में है।
+
+**तीर के साथ पढ़ें:** *मछली का घर है पानी।* हिंदी में *में, पर, से* दूसरे नाम के **बाद** आते हैं। इसलिए `<में रहती है> पानी` उल्टा पढ़ा जाता है, जैसे पानी मछली में रहता हो। ऐसे में *का, की, के* वाला संबंध लिखें।
 
 ## किसी उदाहरण से शुरू करें
 

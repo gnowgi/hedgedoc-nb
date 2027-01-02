@@ -11,6 +11,8 @@ tags:
 
 # nodeBook Transactions
 
+*New to this? Start with the lesson [Calculations and accounts](/s/lesson-calculations).*
+
 Record **double-entry accounting** transactions directly in markdown using `nodeBook` code fences. Each transaction automatically debits and credits the right accounts, and the graph shows final balances immediately.
 
 Jump to: [Quick Start](#quick-start) | [Account Types](#the-five-account-types) | [Full Example](#full-example-small-business-month) | [Syntax Reference](#syntax-reference)
@@ -399,4 +401,4 @@ Supported codes: INR, USD, EUR, GBP, JPY, CNY, PHP, KRW, THB, BRL, ZAR, MXN, CAD
 
 ---
 
-*See also: [nodeBook overview](/n/nodeBook) | [Features](/n/features) | [Create a new note](/new)*
+[All lessons](/s/tutorial) · [Examples](/s/examples) · [The nodeBook language](/s/nodeBook)

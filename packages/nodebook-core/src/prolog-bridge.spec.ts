@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { queryInferredRelations } from '@nodebook/core'
+import { executePrologQueries, queryInferredRelations } from '@nodebook/core'
 import type { CnlEdge, CnlGraphData, CnlNode, MergedSchemas } from '@nodebook/core'
 
 function makeNode(id: string, role = 'individual'): CnlNode {
@@ -110,5 +110,16 @@ describe('queryInferredRelations (Prolog engine)', () => {
     const schemas = schemasWith([{ name: 'is_a', description: '', domain: [], range: [], transitive: true }])
 
     await expect(queryInferredRelations(graph, schemas)).resolves.toBeDefined()
+  }, 15000)
+
+  it('gives each answer to a question once, even if it can be proved in two ways', async () => {
+    const graph = makeGraph(
+      [makeNode('dog'), makeNode('mammal'), makeNode('animal')],
+      [makeEdge('e1', 'dog', 'mammal', 'is_a'), makeEdge('e2', 'mammal', 'animal', 'is_a')]
+    )
+    const schemas = schemasWith([{ name: 'is_a', description: '', domain: [], range: [], transitive: true }])
+    const goalString = 'relation(X, animal, is_a)'
+    const [result] = await executePrologQueries(graph, schemas, [{ id: 'q', goalString, displayString: goalString }])
+    expect(result.bindings.map((binding) => binding.X).sort()).toEqual(['dog', 'mammal'])
   }, 15000)
 })

@@ -9,6 +9,8 @@ tags:
 
 # Schema Management Guide
 
+*New to schemas? Start with the lesson [A shared vocabulary](/s/lesson-vocabulary).*
+
 nodeBook uses **schemas** to define the vocabulary of your knowledge graphs: what types of nodes exist, what relations connect them, and what attributes they can have. This note explains how schemas work and how to customize them.
 
 [TOC]

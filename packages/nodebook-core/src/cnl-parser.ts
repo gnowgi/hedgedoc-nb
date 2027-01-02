@@ -644,26 +644,28 @@ function processNeighborhood(nodeId: string, lines: string[]): CnlOperation[] {
     let adverb: string | null = null
     let modality: string | null = null
     let quantifier: string | null = null
+    // In a formula, `*` is a multiplication sign and not the start of a unit: `definition: a * b * c;`
+    const markup = name.trim().toLowerCase() === 'definition' ? '' : value
 
-    const unitMatch = value.match(/\*([^*]+)\*/)
+    const unitMatch = markup.match(/\*([^*]+)\*/)
     if (unitMatch) {
       unit = unitMatch[1].trim()
       value = value.replace(/\*[^*]+\*/, '').trim()
     }
 
-    const quantifierMatch = value.match(/\*([^*]+)\*/)
+    const quantifierMatch = markup && value.match(/\*([^*]+)\*/)
     if (quantifierMatch) {
       quantifier = quantifierMatch[1].trim()
       value = value.replace(/\*[^*]+\*/, '').trim()
     }
 
-    const adverbMatch = value.match(/\+\+([^+]+)\+\+/)
+    const adverbMatch = markup && value.match(/\+\+([^+]+)\+\+/)
     if (adverbMatch) {
       adverb = adverbMatch[1].trim()
       value = value.replace(/\+\+[^+]+\+\+/, '').trim()
     }
 
-    const modalityMatch = value.match(/\[([^\]]+)\]/)
+    const modalityMatch = markup && value.match(/\[([^\]]+)\]/)
     if (modalityMatch) {
       modality = modalityMatch[1].trim()
       value = value.replace(/\[[^\]]+\]/, '').trim()
@@ -855,26 +857,28 @@ function processMorphNeighborhood(nodeId: string, morphId: string, lines: string
     let adverb: string | null = null
     let modality: string | null = null
     let quantifier: string | null = null
+    // In a formula, `*` is a multiplication sign and not the start of a unit: `definition: a * b * c;`
+    const markup = name.trim().toLowerCase() === 'definition' ? '' : value
 
-    const unitMatch = value.match(/\*([^*]+)\*/)
+    const unitMatch = markup.match(/\*([^*]+)\*/)
     if (unitMatch) {
       unit = unitMatch[1].trim()
       value = value.replace(/\*[^*]+\*/, '').trim()
     }
 
-    const quantifierMatch = value.match(/\*([^*]+)\*/)
+    const quantifierMatch = markup && value.match(/\*([^*]+)\*/)
     if (quantifierMatch) {
       quantifier = quantifierMatch[1].trim()
       value = value.replace(/\*[^*]+\*/, '').trim()
     }
 
-    const adverbMatch = value.match(/\+\+([^+]+)\+\+/)
+    const adverbMatch = markup && value.match(/\+\+([^+]+)\+\+/)
     if (adverbMatch) {
       adverb = adverbMatch[1].trim()
       value = value.replace(/\+\+[^+]+\+\+/, '').trim()
     }
 
-    const modalityMatch = value.match(/\[([^\]]+)\]/)
+    const modalityMatch = markup && value.match(/\[([^\]]+)\]/)
     if (modalityMatch) {
       modality = modalityMatch[1].trim()
       value = value.replace(/\[[^\]]+\]/, '').trim()

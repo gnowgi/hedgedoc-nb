@@ -255,3 +255,7 @@ As Navare argues, the language of science education matters. When we tell studen
 ---
 
 *Inspired by: Navare, C. (2023). Instructions, commands, and coercive control: a critical discourse analysis of the textbook representation of the living cell. Cultural Studies of Science Education, 18(3), 755--789.*
+
+---
+
+[Examples by subject](/s/examples) · [Tutorial](/s/tutorial) · [Draw your own](/canvas)

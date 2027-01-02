@@ -40,6 +40,40 @@ if (isProfilingMode) {
   console.info('This build contains the bundle analyzer and profiling metrics.')
 }
 
+// Help pages that were merged into others. Their old addresses are printed and shared, so they lead to the new page.
+const movedHelpPageNames = {
+  'tutorial-canvas': 'tutorial',
+  introduction: 'tutorial',
+  'tutorial-1-node': 'lesson-relations',
+  'tutorial-2-relation': 'lesson-relations',
+  'tutorial-3-attributes': 'lesson-properties',
+  'tutorial-4-adjectives': 'lesson-precision',
+  'tutorial-5-mindmap': 'lesson-mindmap',
+  MindMap: 'lesson-mindmap',
+  'tutorial-6-classify': 'lesson-classes',
+  Classification: 'lesson-classes',
+  'classify-test': 'lesson-classes',
+  'tutorial-7-nuance': 'lesson-precision',
+  'tutorial-8-inference': 'lesson-conclusions',
+  'tutorial-9-queries': 'lesson-questions',
+  'tutorial-10-morphs': 'lesson-states',
+  'morphs-test': 'lesson-states',
+  'tutorial-11-schemas': 'lesson-vocabulary',
+  'tutorial-12-transitions': 'lesson-processes',
+  transitions: 'lesson-processes',
+  'tutorial-13-simulation': 'lesson-processes',
+  'tutorial-14-expressions': 'lesson-calculations',
+  'tutorial-15-analyze': 'lesson-text',
+  'analyze-test': 'lesson-text',
+  'tutorial-16-biology': 'examples',
+  'tutorial-17-accounting': 'lesson-calculations'
+}
+const movedHelpPages = Object.entries(movedHelpPageNames).map(([oldName, newName]) => ({
+  source: `/:view(n|s)/${oldName}`,
+  destination: `/s/${newName}`,
+  permanent: false
+}))
+
 /** @type {import('@svgr/webpack').LoaderOptions} */
 const svgrConfig = {
   svgoConfig: {
@@ -121,7 +155,8 @@ const rawNextConfig = {
         source: '/',
         destination: '/n/tutorial',
         permanent: false
-      }
+      },
+      ...movedHelpPages
     ])
   },
   rewrites: () => {

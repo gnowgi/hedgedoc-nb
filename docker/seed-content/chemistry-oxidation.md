@@ -36,7 +36,7 @@ oxidation_state: 3;
 colour: yellow-brown;
 ```
 
-Select the **Iron** node and use the **Current State** selector to switch between
+Click **Iron**, and choose a **Current State** in the details below the graph:
 *basic* (the metal), *ferrous*, and *ferric* — watch `oxidation_state` and
 `colour` change inside the node box. One node, three states.
 
@@ -71,4 +71,4 @@ Even water reacts with itself: **2 H₂O ⇌ H₃O⁺ + OH⁻**.
 
 ---
 
-*See [Lesson 10 · Morphs](/n/tutorial-10-morphs), [Lesson 12 · Transitions](/n/tutorial-12-transitions), and [Chemical equations as transitions](/n/chemistry-equations).*
+*See [One thing, different states](/s/lesson-states), [Processes that run](/s/lesson-processes), and [Chemical equations as transitions](/s/chemistry-equations).*

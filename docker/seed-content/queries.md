@@ -9,6 +9,8 @@ tags:
 
 # Querying Knowledge Graphs
 
+*New to questions? Start with the lesson [Questions](/s/lesson-questions).*
+
 nodeBook can do more than render graphs — you can **query** them. The mental model is simple: **replace one part of a statement with a question word to make it a query.**
 
 Use any Wh-word — `what`, `who`, `where`, `when`, `how` — they all work identically. Pick whichever reads most naturally.

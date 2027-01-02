@@ -42,15 +42,15 @@ is the transition between them.
 
 Because the graph is **live**, not just a picture:
 
-- **Run the reaction.** Put tokens on the reactant places, fire the transition,
-  and watch tokens flow to the products in the right proportions — a visual,
-  mass-conserving simulation. (See [Simulation](/n/tutorial-13-simulation).)
+- **Run the reaction.** Click the green bar, and watch the molecules go in and
+  the products come out in the right proportions — a visual,
+  mass-conserving simulation. (See [Processes that run](/s/lesson-processes).)
 - **Stoichiometry is explicit.** Arc weights *are* the coefficients, so the model
   and the balanced equation are the same thing.
 - **Reaction networks emerge.** Put several reactions in one block and shared
   species (a product of one reaction that's a reactant of another) automatically
   link up into a pathway — which is exactly how the
-  [Glycolysis](/n/Glycolysis) and [Krebs cycle](/n/Krebs-Cycle) notes are built.
+  [Glycolysis](/s/Glycolysis) and [Krebs cycle](/s/Krebs-Cycle) notes are built.
 
 That combination — readable equations, real stoichiometry, and runnable
 simulation in one collaborative note — is hard to get from a static textbook
@@ -58,4 +58,4 @@ diagram.
 
 ---
 
-*New to transitions? Start with [Lesson 12 · Transitions](/n/tutorial-12-transitions). See also [Oxidation & oxidation states](/n/chemistry-oxidation).*
+*New to transitions? Start with [Processes that run](/s/lesson-processes). See also [Oxidation & oxidation states](/s/chemistry-oxidation).*

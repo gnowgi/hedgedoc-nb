@@ -1,88 +1,85 @@
 ---
 title: nodeBook Tutorial
-description: A guided, one-feature-at-a-time path to building knowledge graphs in nodeBook
+description: Draw what you know as a graph, and learn nodeBook in 12 short lessons
 tags:
   - nodebook
   - tutorial
 ---
 
-# nodeBook Tutorial
+# nodeBook
+
+**Draw what you know, and see what follows from it.** In nodeBook you connect things with relations that have a name: *bee visits flower*, *dog is a mammal*. It draws the graph, finds conclusions, answers questions and runs processes.
 
 :::success
-### ✏️ New: draw your ideas on the nodeBook canvas
-
-Tap, connect, and nodeBook writes the sentences for you. Works on your phone. No account needed to try.
-**चित्र बनाकर सीखें। फ़ोन पर भी चलता है।**
+## 1. Try it: draw
 
 ## [➜ Open the canvas · कैनवस खोलें](/canvas)
 
-[How it works · गाइड](/s/canvas-guide)
+Add two things and connect them. nodeBook writes the sentence for you. It works on a phone, and you need no account.
+**दो चीज़ें जोड़िए, nodeBook वाक्य लिख देगा। फ़ोन पर भी चलता है, खाता ज़रूरी नहीं।**
+
+[How the canvas works](/s/canvas-guide) · [हिंदी गाइड](/s/canvas-guide#हिंदी-में)
 :::
 
-**What is nodeBook?** It turns ordinary notes into living **knowledge graphs**.
-You write concepts in near-plain English — *Controlled Natural Language* (CNL) —
-inside a ` ```nodeBook ` block, and nodeBook draws an interactive graph you can
-explore, query, and reason over.
-
-**Why does it matter?** Knowledge graphs normally need specialist tools and
-training. nodeBook lets *anyone* build, see, and reason over structured knowledge
-right inside a collaborative note. You write what you know; the graph shows what
-it *means*.
-
-**More than graphs.** You can also use full **Markdown** on every page (headings, tables, task lists,
-code blocks, math, footnotes), diagrams (Mermaid, flowcharts), charts,
-videos, slideshows, and the Ledger. For the complete tour, see the
-**[Features page](/n/features)**.
-
-Here's a taste — a tiny graph from three lines of CNL:
+## 2. Play with a graph
 
 ```nodeBook
-# Dog [Animal]
-<chases> Cat;
-<eats> Bone;
+# Photosynthesis [Transition]
+<input> 6 CO2;
+<input> 6 H2O;
+<input> Sunlight;
+<output> Glucose;
+<output> 6 O2;
 ```
 
-**Try it yourself:** the green **Open in canvas** button below any graph, here and in every lesson, opens your own copy. Practise with it, or turn it into a new graph. The lesson itself doesn't change.
+Click the green bar to run it. Click *Sunlight* to add more. Below every graph, **Open in canvas** gives you a copy of your own. Change it as you like: the page stays as it is.
 
-## How this tutorial works
+More to play with: **[examples by school subject](/s/examples)**.
 
-Each lesson teaches **exactly one feature** and builds on the last. You don't
-have to finish them all — by the end of **Level 1** you can already build a real
-knowledge graph. Work through them in order:
+## 3. Learn it: 12 short lessons
 
-**First:** [Reading the canvas](/n/tutorial-canvas) — how to pan, zoom, and view the CNL behind any graph.
+Each lesson has one idea and takes a few minutes. After Part 1 you can already make useful graphs. Take the rest when you need it.
 
-### [Level 1 · Your first knowledge graph](/n/tutorial-1-node)
-1. [A concept](/n/tutorial-1-node) — turn an idea into a node.
-2. [A relationship](/n/tutorial-2-relation) — connect two ideas. 🏁 *You've built a knowledge graph!*
-3. [Properties](/n/tutorial-3-attributes) — give your concepts real data. 🏁 *You can now model real things.*
+### Part 1 · Describe
 
-### [Level 2 · Describe more precisely](/n/tutorial-4-adjectives)
-4. [Adjectives](/n/tutorial-4-adjectives) — qualify a concept (`**wild** Dog`).
-5. [Mind-maps](/n/tutorial-5-mindmap) — sketch a whole hierarchy from an outline. 🏁 *Describe richly; sketch fast.*
+1. [Things and relations](/s/lesson-relations): *bee visits flower*
+2. [Properties](/s/lesson-properties): *legs: 4*
+3. [Mind maps](/s/lesson-mindmap): a whole tree from a simple list
 
-### [Level 3 · Classify](/n/tutorial-6-classify)
-6. [Classes & individuals](/n/tutorial-6-classify) — `is_a` / `instance_of`. 🏁 *Build a taxonomy.*
-7. [Adding nuance](/n/tutorial-7-nuance) — quantifiers, adverbs, modalities & negation (`!`).
+### Part 2 · Reason
 
-### [Level 4 · Make it reason](/n/tutorial-8-inference)
-8. [Inference](/n/tutorial-8-inference) — nodeBook derives new facts from your taxonomy.
-9. [Queries](/n/tutorial-9-queries) — ask the graph questions. 🏁 *Your notes answer questions.*
+4. [Kinds and examples](/s/lesson-classes): *dog* is a kind, *Fido* is one of them
+5. [Conclusions](/s/lesson-conclusions): what follows from what you wrote
+6. [Questions](/s/lesson-questions): ask the graph
+7. [Saying it precisely](/s/lesson-precision): all, some, usually, not
 
-### [Level 5 · Advanced modeling](/n/tutorial-10-morphs)
-10. [Morphs](/n/tutorial-10-morphs) — one concept, many states. 🏁 *Model states & context.*
-11. [Schemas](/n/tutorial-11-schemas) — define your own vocabulary of types.
+### Part 3 · Change
 
-### [Level 6 · Dynamics](/n/tutorial-12-transitions)
-12. [Transitions](/n/tutorial-12-transitions) — model a process (prior → post state).
-13. [Simulation](/n/tutorial-13-simulation) — run it: fire transitions, flow tokens. 🏁 *Run processes.*
-14. [Expressions](/n/tutorial-14-expressions) — computable Function transitions. 🏁 *Your graph calculates.*
+8. [One thing, different states](/s/lesson-states): tadpole and frog
+9. [Processes that run](/s/lesson-processes): hatching, burning, chemical equations
+10. [Calculations and accounts](/s/lesson-calculations): formulas and money
 
-### [Level 7 · Real world](/n/tutorial-15-analyze)
-15. [Text → graph](/n/tutorial-15-analyze) — turn prose into CNL with the analyze feature.
-16. [A metabolic pathway](/n/tutorial-16-biology) — capstone: glycolysis / Krebs cycle.
-17. [Personal accounting](/n/tutorial-17-accounting) — capstone in a non-science domain. 🎉 *You've finished!*
+### Part 4 · Work with others
 
----
+11. [A shared vocabulary](/s/lesson-vocabulary): agree on the words, and check them
+12. [From a text to a graph](/s/lesson-text): what does this paragraph really say?
 
-Ready? Start with **[Lesson 1: A concept →](/n/tutorial-1-node)**
+## For teachers · शिक्षकों के लिए
+
+**[Thinking with Relations · संबंधों से समझ](/s/relations-workshop)** is a workshop in simple English and Hindi, with a worksheet that each person can copy.
+**यह कार्यशाला सरल हिंदी और अंग्रेज़ी में है। हर व्यक्ति कार्यपत्रक की अपनी प्रति बना सकता है।**
+
+## Pages: graphs and everything else
+
+A graph can be part of a **page**, with text, pictures, math, charts and videos. Several people can edit a page at the same time. Each graph is a block of sentences:
+
+````
+```nodeBook
+# Bee
+<visits> Flower;
+```
+````
+
+- **[Make a page](/new)**. Save its address, or [log in](/login) first to find it again in your list. The **nodeBook** button above the text adds graphs for you.
+- On a page, the text is on one side and the result on the other. Click anything in a graph to see its sentences marked in the text.
+- **[All features of a page](/s/features)** · **[The nodeBook language](/s/nodeBook)**, to look things up
