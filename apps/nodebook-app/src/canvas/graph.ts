@@ -12,12 +12,14 @@ import {
   amountText,
   arcText,
   barData,
+  bendInferred,
   connectFrames,
   fitFrames,
   FONT,
   frameData,
   framesOf,
   isArc,
+  keepInferredBent,
   layoutGraph,
   layoutProcess,
   LINE_HEIGHT,
@@ -229,6 +231,7 @@ export function createGraph(container: HTMLElement): Core {
     ]
   })
   connectFrames(cy)
+  keepInferredBent(cy)
   return cy
 }
 
@@ -282,7 +285,10 @@ export async function showView(
       cy.add(element)
     }
   })
-  if (before === shape() && !options.force) return fitFrames(cy)
+  if (before === shape() && !options.force) {
+    bendInferred(cy)
+    return fitFrames(cy)
+  }
   resetFrames(cy)
 
   const run = (layoutRuns.get(cy) ?? 0) + 1
@@ -319,6 +325,7 @@ export async function showView(
   cy.stop()
   cy.nodes().stop()
   const goal = viewportFor(cy, positions)
+  bendInferred(cy, positions)
   if (still) {
     cy.nodes().positions((n) => positions.get(n.id())!)
     if (goal) cy.viewport(goal)

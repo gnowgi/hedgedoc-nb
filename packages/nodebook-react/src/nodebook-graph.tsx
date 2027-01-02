@@ -46,6 +46,7 @@ import type {
   RunState
 } from '@nodebook/core'
 import type { Box, Positions } from './layout/layout'
+import { bendInferred, keepInferredBent } from './layout/bend'
 import {
   amountText,
   arcText,
@@ -1251,10 +1252,12 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
     }
     cy.on('layoutstop', () => {
       addInferred()
+      bendInferred(cy)
       cy.fit(undefined, 50)
     })
 
     connectFrames(cy)
+    keepInferredBent(cy)
     // On a touch screen, a finger on a frame has to scroll the page
     if (window.matchMedia('(pointer: coarse)').matches) cy.nodes('[kind = "frame"]').ungrabify()
 
@@ -1316,6 +1319,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
         pan: { x: (cy.width() - zoom * (x1 + x2)) / 2, y: (cy.height() + TOOLBAR - zoom * (y1 + y2)) / 2 }
       }
       addInferred()
+      bendInferred(cy, places)
       if (!isGliding) {
         cy.nodes().positions((n) => ({ ...places.get(n.id())! }))
         cy.viewport(view)
