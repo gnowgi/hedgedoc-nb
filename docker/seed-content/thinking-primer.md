@@ -298,20 +298,37 @@ In nodeBook these answers become a **vocabulary**. This is the one that the grap
 ```nodeBook-schema
 nodeType: Physical Thing, Something that takes up space
 nodeType: Person, A human being, parent: Physical Thing
+nodeType: Shape, A figure in geometry
 relationType: taller than, The first is higher than the second when both stand, domain: Person, range: Person, transitive: true, symmetric: false
 relationType: neighbour of, They live next to each other, domain: Person, range: Person, transitive: false, symmetric: true
 attributeType: height, float, How high it is from bottom to top, unit: cm, domain: Physical Thing
+attributeType: age, integer, How long ago it began, unit: years, domain: Physical Thing
 ```
+
+Three things have an age here. Click the **shield** above the graph, then the yellow line:
+
+```nodeBook
+# Ravi (Person)
+age: 9 *years*;
+
+# Triangle [Shape]
+age: 9 *years*;
+
+# Banyan
+age: 200 *years*;
+```
+
+Ravi is a person, so *age* fits. A triangle is a shape, so it doesn't fit. And the banyan? We know that it is a tree, but nobody has told nodeBook. So it asks, and doesn't say that it is wrong. Write `# Banyan (Physical Thing)`, and the question is gone. These are hints: the graph is drawn all the same.
 
 What nodeBook does with your answers today:
 
 - **Transitive** and **symmetric:** it draws the conclusions as dashed arrows, and uses them in answers.
 - **The other side:** add `, inverse: shorter than` to the line of *taller than*, and it draws the opposite arrows too.
-- **Domain** and **range:** it keeps them in the vocabulary for everybody to read. It doesn't warn you yet when a thing doesn't fit.
+- **Domain** and **range:** it checks them when you click the **shield** above a graph.
 - **Reflexive:** there is no setting for it. Answer the question anyway: it makes your definition clearer.
 - **All, some** and **necessary, possible:** it shows them. It doesn't draw conclusions from them, so that part of the thinking is yours.
 
-**[Make a page of your own with this vocabulary](/new?content=%23%20Our%20vocabulary%0A%0A%60%60%60nodeBook-schema%0AnodeType%3A%20Physical%20Thing%2C%20Something%20that%20takes%20up%20space%0AnodeType%3A%20Person%2C%20A%20human%20being%2C%20parent%3A%20Physical%20Thing%0ArelationType%3A%20taller%20than%2C%20The%20first%20is%20higher%20than%20the%20second%20when%20both%20stand%2C%20domain%3A%20Person%2C%20range%3A%20Person%2C%20transitive%3A%20true%2C%20symmetric%3A%20false%0ArelationType%3A%20neighbour%20of%2C%20They%20live%20next%20to%20each%20other%2C%20domain%3A%20Person%2C%20range%3A%20Person%2C%20transitive%3A%20false%2C%20symmetric%3A%20true%0AattributeType%3A%20height%2C%20float%2C%20How%20high%20it%20is%20from%20bottom%20to%20top%2C%20unit%3A%20cm%2C%20domain%3A%20Physical%20Thing%0A%60%60%60%0A%0A%60%60%60nodeBook%0A%23%20Ravi%0A%3Ctaller%20than%3E%20Meena%3B%0A%0A%23%20Meena%0A%3Ctaller%20than%3E%20Salim%3B%0A%60%60%60%0A)**, and change *transitive: true* to *false*. Which arrow disappears?
+**[Make a page of your own with this vocabulary](/new?content=%23%20Our%20vocabulary%0A%0A%60%60%60nodeBook-schema%0AnodeType%3A%20Physical%20Thing%2C%20Something%20that%20takes%20up%20space%0AnodeType%3A%20Person%2C%20A%20human%20being%2C%20parent%3A%20Physical%20Thing%0AnodeType%3A%20Shape%2C%20A%20figure%20in%20geometry%0ArelationType%3A%20taller%20than%2C%20The%20first%20is%20higher%20than%20the%20second%20when%20both%20stand%2C%20domain%3A%20Person%2C%20range%3A%20Person%2C%20transitive%3A%20true%2C%20symmetric%3A%20false%0ArelationType%3A%20neighbour%20of%2C%20They%20live%20next%20to%20each%20other%2C%20domain%3A%20Person%2C%20range%3A%20Person%2C%20transitive%3A%20false%2C%20symmetric%3A%20true%0AattributeType%3A%20height%2C%20float%2C%20How%20high%20it%20is%20from%20bottom%20to%20top%2C%20unit%3A%20cm%2C%20domain%3A%20Physical%20Thing%0AattributeType%3A%20age%2C%20integer%2C%20How%20long%20ago%20it%20began%2C%20unit%3A%20years%2C%20domain%3A%20Physical%20Thing%0A%60%60%60%0A%0A%60%60%60nodeBook%0A%23%20Ravi%0A%3Ctaller%20than%3E%20Meena%3B%0A%0A%23%20Meena%0A%3Ctaller%20than%3E%20Salim%3B%0A%60%60%60%0A%0A%60%60%60nodeBook%0A%23%20Ravi%20%28Person%29%0Aage%3A%209%20%2Ayears%2A%3B%0A%0A%23%20Triangle%20%5BShape%5D%0Aage%3A%209%20%2Ayears%2A%3B%0A%0A%23%20Banyan%0Aage%3A%20200%20%2Ayears%2A%3B%0A%60%60%60%0A)**, and change *transitive: true* to *false*. Which arrow disappears?
 
 ## 9. A short checklist
 

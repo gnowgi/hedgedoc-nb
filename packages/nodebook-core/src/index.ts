@@ -52,6 +52,7 @@ export { MorphRegistry } from './morph-registry'
 
 // Validation
 export { validateOperations } from './validate-operations'
+export { getDomainHints } from './domain-hints'
 
 // Inference
 export { TransitiveClosureEngine, PrologInferenceEngine } from './inference-engine'
