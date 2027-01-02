@@ -240,7 +240,7 @@ function stripTranslation(name: string): string {
  * without them Devanagari vowel signs are lost and 'पानी' becomes 'पन'. NFKC makes
  * different encodings of the same text equal (composed/decomposed, 'H₂O'/'H2O').
  */
-function cleanName(name: string): string {
+export function cleanName(name: string): string {
   return stripTranslation(name.normalize('NFKC'))
     .trim()
     .toLowerCase()

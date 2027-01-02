@@ -24,6 +24,7 @@ import { relationLabel,
   operationsToGraph,
   TransitiveClosureEngine,
   PrologInferenceEngine,
+  getDomainHints,
   validateOperations,
   getMergedSchemas,
   getInheritedAttributes
@@ -629,7 +630,7 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
 
   const handleValidate = useCallback(() => {
     const merged = getMergedSchemas()
-    const warns = validateOperations(operations, merged)
+    const warns = [...validateOperations(operations, merged), ...getDomainHints(operations, merged)]
     setValidationWarnings(warns)
     setHasValidated(true)
   }, [operations])
@@ -1669,7 +1670,9 @@ export const NodeBookGraph: React.FC<NodeBookGraphProps> = ({ code, printMode = 
         {hasValidated && validationWarnings.length > 0 && (
           <div className={`${styles['warning-banner']} d-print-none`}>
             <details>
-              <summary>{validationWarnings.length} schema warning(s)</summary>
+              <summary>
+                {validationWarnings.length} {validationWarnings.length === 1 ? 'hint' : 'hints'} from the vocabulary
+              </summary>
               <ul>
                 {validationWarnings.map((w, i) => (
                   <li key={i}>{w.message}</li>

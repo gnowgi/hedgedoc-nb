@@ -10,6 +10,7 @@ import {
   operationsToGraph,
   PrologInferenceEngine,
   TransitiveClosureEngine,
+  getDomainHints,
   validateOperations
 } from '@nodebook/core'
 import type { CnlGraphData, CnlOperation, CnlParseError, InferredEdge, ParsedUserSchemas } from '@nodebook/core'
@@ -193,7 +194,11 @@ export function renderNodeBook(
     blockSchemas = parseSchemaTexts(options.schemaTexts).schemas
   }
   const effectiveSchemas = () => getMergedSchemasWith(blockSchemas)
-  let warnings = validateOperations(operations, effectiveSchemas())
+  const findWarnings = () => [
+    ...validateOperations(operations, effectiveSchemas()),
+    ...getDomainHints(operations, effectiveSchemas())
+  ]
+  let warnings = findWarnings()
 
   let theme: NodeBookTheme = options.theme ?? 'light'
   let currentLayout: NodeBookLayout = options.layout ?? 'cose'
@@ -431,7 +436,7 @@ export function renderNodeBook(
   // Re-run validation and inference when schemas change (schema page edited,
   // a schema block appearing/disappearing, or a manual call).
   const refreshSchemas = (): void => {
-    warnings = validateOperations(operations, effectiveSchemas())
+    warnings = findWarnings()
     computeInference()
     cy.$('edge[kind = "inferred-relation"]').remove()
     addInferred()
