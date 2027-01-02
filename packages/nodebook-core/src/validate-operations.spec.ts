@@ -121,6 +121,11 @@ describe('validateOperations', () => {
   })
 
   describe('consolidated surface forms', () => {
+    it('accepts a name with and without its translation', () => {
+      const ops = [addNodeOp('grass', 'class', 'Grass/घास'), addNodeOp('grass', 'class', 'Grass')]
+      expect(validateOperations(ops).filter((e) => e.message.includes('consolidated'))).toHaveLength(0)
+    })
+
     it('warns when the same node ID has multiple display names', () => {
       const ops: CnlOperation[] = [
         {

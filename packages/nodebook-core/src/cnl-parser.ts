@@ -222,7 +222,7 @@ function singularize(word: string): string {
  * identifies the same node as plain `Water`. Applies only when the text after the first slash
  * has letters but no Latin letters or ASCII digits; names like `TCP/IP` are returned unchanged.
  */
-function stripTranslation(name: string): string {
+export function stripTranslation(name: string): string {
   const slash = name.indexOf('/')
   if (slash === -1) return name
   const primary = name.slice(0, slash)

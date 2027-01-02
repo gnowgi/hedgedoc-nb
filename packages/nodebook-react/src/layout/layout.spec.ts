@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getOperationsFromCnl, operationsToGraph } from '@nodebook/core'
 import { describe, expect, it } from 'vitest'
+import { bendConclusions } from './bend'
 import { findProblems, layoutGraph } from './layout'
 
 const boxesOf = (text: string) => {
@@ -69,4 +70,41 @@ describe('layoutGraph', () => {
     console.log('slowest', slowest, bad)
     expect(bad.length).toBeLessThan(texts.length * 0.1)
   }, 60000)
+})
+
+describe('bendConclusions', () => {
+  const box = (id: string) => ({ id, w: 80, h: 44 })
+  const arrow = (id: string, source: string, target: string) => ({
+    id,
+    source,
+    target,
+    w: 70,
+    h: 20
+  })
+
+  it('leads around a node in the middle', () => {
+    const row = new Map(['a', 'b', 'c'].map((id, i) => [id, { x: i * 200, y: 0 }]))
+    const bends = bendConclusions(
+      ['a', 'b', 'c'].map(box),
+      [arrow('ab', 'a', 'b'), arrow('bc', 'b', 'c')],
+      [arrow('ac', 'a', 'c')],
+      row
+    )
+    // The label is half as far from the line as the bend
+    expect(Math.abs(bends.get('ac')!) / 2).toBeGreaterThan(22 + 10)
+  })
+
+  it('keeps the label of an arrow back away from the label of the arrow', () => {
+    const column = new Map([
+      ['a', { x: 0, y: 0 }],
+      ['b', { x: 0, y: 200 }]
+    ])
+    const bends = bendConclusions(
+      ['a', 'b'].map(box),
+      [arrow('ab', 'a', 'b')],
+      [arrow('ba', 'b', 'a')],
+      column
+    )
+    expect(Math.abs(bends.get('ba')!) / 2).toBeGreaterThan(70)
+  })
 })

@@ -8,6 +8,7 @@ import {
   nodeTypes as defaultNodeTypes,
   relationTypes as defaultRelationTypes
 } from './schemas'
+import { stripTranslation } from './cnl-parser'
 import type { MergedSchemas } from './schema-store'
 import type { CnlOperation, CnlParseError } from './types'
 
@@ -83,7 +84,9 @@ export function validateOperations(operations: CnlOperation[], schemas?: MergedS
   }
 
   // Warn about consolidated surface forms (plural/case variants merged into one node)
-  for (const [nodeId, forms] of surfaceForms) {
+  for (const [nodeId, allForms] of surfaceForms) {
+    // `Grass/घास` and `Grass` are the same name, once with its translation
+    const forms = new Set([...allForms].map((form) => stripTranslation(form).trim()))
     if (forms.size > 1) {
       const formList = Array.from(forms)
         .map((f) => `"${f}"`)
