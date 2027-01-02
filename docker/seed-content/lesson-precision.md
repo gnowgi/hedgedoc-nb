@@ -43,7 +43,7 @@ lifespan: 8 *years* [usually];
 
 Take a sentence from a textbook that begins with a plural, such as *Metals are solid*. Is it *all* or *some*?
 
-*More:* [quantifiers, adjectives and adverbs](/s/propositions), with an example from logic.
+*More:* [quantifiers, adjectives and adverbs](/s/propositions), with an example from logic · ["All" is not "must"](/s/thinking-primer#7.-all-is-not-must), in the primer.
 
 ---
 

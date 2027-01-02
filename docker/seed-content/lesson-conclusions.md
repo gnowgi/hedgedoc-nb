@@ -35,7 +35,9 @@ Open a copy in the canvas and switch on **Conclusions**. Tap a dashed arrow to s
 
 ### Not every relation works like this
 
-*Nashik is part of Maharashtra, Maharashtra is part of India*: so Nashik is part of India. But if Ravi is a friend of Meena, and Meena is a friend of Salim, nothing follows about Ravi and Salim. nodeBook draws conclusions from *is a*, *part of* and *instance of*, and not from *friend of*.
+*Nashik is part of Maharashtra, Maharashtra is part of India*: so Nashik is part of India. But if Ravi is a friend of Meena, and Meena is a friend of Salim, nothing follows about Ravi and Salim. nodeBook draws conclusions from *is a*, *part of* and *instance of*, and not from *friend of*. You can also [define relations of your own](/s/thinking-primer#8.-define-your-own) that it draws conclusions from.
+
+*More:* [the character of a relation](/s/thinking-primer#4.-the-character-of-a-relation), in the primer.
 
 ---
 
