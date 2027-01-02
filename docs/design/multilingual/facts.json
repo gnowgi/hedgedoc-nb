@@ -1,0 +1,58 @@
+{
+"en": [
+  {"sentence": "Fish live in water.", "noun": "water", "marker": "in"},
+  {"sentence": "The fish is in the pond.", "noun": "pond", "marker": "in"},
+  {"sentence": "The book is on the table.", "noun": "table", "marker": "on"},
+  {"sentence": "The fruit falls from the tree.", "noun": "tree", "marker": "from"},
+  {"sentence": "Ravi cuts the apple with a knife.", "noun": "knife", "marker": "with"},
+  {"sentence": "The frog lives in the well.", "noun": "well", "marker": "in"},
+  {"sentence": "The boys play in the field.", "noun": "field", "marker": "in"},
+  {"sentence": "Plants make food from sunlight.", "noun": "sunlight", "marker": "from"},
+  {"sentence": "The bird sits on the tree.", "noun": "tree", "marker": "on"},
+  {"sentence": "The river flows to the sea.", "noun": "sea", "marker": "to"},
+  {"sentence": "Ravi gives the book to Meena.", "noun": "Meena", "marker": "to"},
+  {"sentence": "The roots are in the soil.", "noun": "soil", "marker": "in"}
+],
+"hi": [
+  {"sentence": "मछली पानी में रहती है।", "noun": "पानी", "marker": "में"},
+  {"sentence": "मछली तालाब में है।", "noun": "तालाब", "marker": "में"},
+  {"sentence": "किताब मेज़ पर है।", "noun": "मेज़", "marker": "पर"},
+  {"sentence": "फल पेड़ से गिरता है।", "noun": "पेड़", "marker": "से"},
+  {"sentence": "रवि चाकू से सेब काटता है।", "noun": "चाकू", "marker": "से"},
+  {"sentence": "मेंढक कुएँ में रहता है।", "noun": "कुआँ", "marker": "में"},
+  {"sentence": "लड़के मैदान में खेलते हैं।", "noun": "मैदान", "marker": "में"},
+  {"sentence": "पौधे धूप से भोजन बनाते हैं।", "noun": "धूप", "marker": "से"},
+  {"sentence": "चिड़िया पेड़ पर बैठती है।", "noun": "पेड़", "marker": "पर"},
+  {"sentence": "नदी समुद्र तक बहती है।", "noun": "समुद्र", "marker": "तक"},
+  {"sentence": "रवि मीना को किताब देता है।", "noun": "मीना", "marker": "को"},
+  {"sentence": "जड़ें मिट्टी में होती हैं।", "noun": "मिट्टी", "marker": "में"}
+],
+"mr": [
+  {"sentence": "मासा पाण्यात राहतो.", "noun": "पाणी", "marker": "त"},
+  {"sentence": "मासा तळ्यात आहे.", "noun": "तळे", "marker": "त"},
+  {"sentence": "पुस्तक टेबलावर आहे.", "noun": "टेबल", "marker": "वर"},
+  {"sentence": "फळ झाडावरून पडते.", "noun": "झाड", "marker": "वरून"},
+  {"sentence": "रवी चाकूने सफरचंद कापतो.", "noun": "चाकू", "marker": "ने"},
+  {"sentence": "बेडूक विहिरीत राहतो.", "noun": "विहीर", "marker": "त"},
+  {"sentence": "मुले मैदानात खेळतात.", "noun": "मैदान", "marker": "त"},
+  {"sentence": "वनस्पती सूर्यप्रकाशापासून अन्न बनवतात.", "noun": "सूर्यप्रकाश", "marker": "पासून"},
+  {"sentence": "पक्षी झाडावर बसतो.", "noun": "झाड", "marker": "वर"},
+  {"sentence": "नदी समुद्राला मिळते.", "noun": "समुद्र", "marker": "ला"},
+  {"sentence": "रवी मीनाला पुस्तक देतो.", "noun": "मीना", "marker": "ला"},
+  {"sentence": "मुळे मातीत असतात.", "noun": "माती", "marker": "त"}
+],
+"te": [
+  {"sentence": "చేప నీటిలో నివసిస్తుంది.", "noun": "నీరు", "marker": "లో"},
+  {"sentence": "చేప చెరువులో ఉంది.", "noun": "చెరువు", "marker": "లో"},
+  {"sentence": "పుస్తకం బల్ల మీద ఉంది.", "noun": "బల్ల", "marker": "మీద"},
+  {"sentence": "పండు చెట్టు నుండి పడుతుంది.", "noun": "చెట్టు", "marker": "నుండి"},
+  {"sentence": "రవి కత్తితో ఆపిల్ కోస్తాడు.", "noun": "కత్తి", "marker": "తో"},
+  {"sentence": "కప్ప బావిలో నివసిస్తుంది.", "noun": "బావి", "marker": "లో"},
+  {"sentence": "పిల్లలు మైదానంలో ఆడతారు.", "noun": "మైదానం", "marker": "లో"},
+  {"sentence": "మొక్కలు సూర్యకాంతి నుండి ఆహారం తయారు చేస్తాయి.", "noun": "సూర్యకాంతి", "marker": "నుండి"},
+  {"sentence": "పక్షి చెట్టు మీద కూర్చుంటుంది.", "noun": "చెట్టు", "marker": "మీద"},
+  {"sentence": "నది సముద్రంలో కలుస్తుంది.", "noun": "సముద్రం", "marker": "లో"},
+  {"sentence": "రవి మీనాకు పుస్తకం ఇస్తాడు.", "noun": "మీనా", "marker": "కు"},
+  {"sentence": "వేర్లు మట్టిలో ఉంటాయి.", "noun": "మట్టి", "marker": "లో"}
+]
+}
