@@ -10,6 +10,7 @@ import {
   Book as IconBook,
   Collection as IconCollection,
   Diagram2 as IconDiagram,
+  Lightbulb as IconLightbulb,
   Mortarboard as IconMortarboard,
   QuestionCircle as IconQuestionCircle,
   Stars as IconStars
@@ -29,6 +30,11 @@ export const DemoNotesSubmenu: React.FC = () => {
         href={'/s/canvas-guide'}
       />
       <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.tutorial'} icon={IconMortarboard} href={'/s/tutorial'} />
+      <TranslatedDropdownItem
+        i18nKey={'appbar.help.demoNotes.primer'}
+        icon={IconLightbulb}
+        href={'/s/thinking-primer'}
+      />
       <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.examples'} icon={IconCollection} href={'/s/examples'} />
       <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.nodeBook'} icon={IconBook} href={'/s/nodeBook'} />
       <TranslatedDropdownItem i18nKey={'appbar.help.demoNotes.features'} icon={IconStars} href={'/n/features'} />

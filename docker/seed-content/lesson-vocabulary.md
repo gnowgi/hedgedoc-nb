@@ -39,7 +39,7 @@ Click the **shield** above the graph, then the yellow line that appears. nodeBoo
 
 The list and the graph have to be on the same page. **[Make a page of your own with both](/new?content=%23%20Our%20vocabulary%0A%0A%60%60%60nodeBook-schema%0AnodeType%3A%20Animal%2C%20A%20living%20thing%20that%20can%20move%2C%20parent%3A%20class%0ArelationType%3A%20preys_on%2C%20One%20animal%20hunts%20and%20eats%20another%2C%20domain%3A%20Animal%2C%20range%3A%20Animal%0AattributeType%3A%20lifespan%2C%20integer%2C%20How%20long%20an%20animal%20lives%2C%20unit%3A%20years%2C%20domain%3A%20Animal%0A%60%60%60%0A%0A%60%60%60nodeBook%0A%23%20Lion%20%5BAnimal%5D%0Alifespan%3A%2015%20%2Ayears%2A%3B%0A%3Cpreys_on%3E%20Zebra%3B%0A%0A%23%20Zebra%20%5BAnimal%5D%0A%3Cpreys_onn%3E%20Grass%3B%0A%60%60%60%0A)**, correct the mistake, and add a kind of thing for plants.
 
-*More:* [everything about schemas](/s/schema-management).
+*More:* [everything about schemas](/s/schema-management) · [questions to ask before you define a relation or an attribute](/s/thinking-primer#8.-define-your-own), in the primer.
 
 ---
 

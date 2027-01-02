@@ -64,6 +64,10 @@ Each lesson has one idea and takes a few minutes. After Part 1 you can already m
 11. [A shared vocabulary](/s/lesson-vocabulary): agree on the words, and check them
 12. [From a text to a graph](/s/lesson-text): what does this paragraph really say?
 
+## Think about it: a primer
+
+**[Thinking about thinking](/s/thinking-primer)** is for reading, without any tool. What is the difference between a relation and an attribute? What follows from a relation? Is *all* the same as *must*? It helps you to choose good words, and to define relations and attributes of your own.
+
 ## For teachers · शिक्षकों के लिए
 
 **[Thinking with Relations · संबंधों से समझ](/s/relations-workshop)** is a workshop in simple English and Hindi, with a worksheet that each person can copy.

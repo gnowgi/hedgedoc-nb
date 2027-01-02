@@ -31,6 +31,10 @@ In the canvas, tap a node and choose **Add property**.
 
 Is *colour: brown* a property, or should *Brown* be a thing of its own with a relation to it? Both are possible. Make it a thing if you want to say more about it, or connect other things to it.
 
+Can a song have legs? Which things can have a *lifespan*, and which can't?
+
+*More:* [what makes a good attribute](/s/thinking-primer#2.-attributes), in the primer.
+
 ---
 
 ← [Things and relations](/s/lesson-relations) · [All lessons](/s/tutorial) · [Next: Mind maps →](/s/lesson-mindmap)

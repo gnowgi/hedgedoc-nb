@@ -33,6 +33,8 @@ Click **Open in canvas** below the graph. Tap *Flower*, drag its red arrow **→
 
 Change *visits* to *fears*. The words are almost the same. What changed in the meaning?
 
+*More:* [how to choose a good relation](/s/thinking-primer#3.-relations), in the primer.
+
 ---
 
 [All lessons](/s/tutorial) · [Next: Properties →](/s/lesson-properties)
