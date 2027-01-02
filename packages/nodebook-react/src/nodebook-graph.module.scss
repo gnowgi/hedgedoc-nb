@@ -51,6 +51,13 @@
   gap: 0.25rem;
   z-index: 10;
 
+  // On a phone the buttons don't fit into one row, so they stand above the graph instead of on it
+  @media (max-width: 767.98px) {
+    position: static;
+    flex-wrap: wrap;
+    padding: 0.5rem;
+  }
+
   button {
     padding: 0.25rem 0.5rem;
     font-size: 0.75rem;
@@ -79,13 +86,16 @@
 
 .graph-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
 
 // Says what a click did. Two lines always have room, so that the page doesn't jump.
 .run-news {
-  flex: 1;
+  flex: 1 1 14rem;
+  // The graph stands inside of a <pre>, where lines don't wrap
+  white-space: normal;
   min-height: 2.8em;
   margin: 0;
   padding: 0 0.75rem;

@@ -488,6 +488,11 @@ describe('getOperationsFromCnl — Singularization / cleanName', () => {
 })
 
 describe('getOperationsFromCnl — Attributes', () => {
+  it.each(['a * b', '0.5 * mass * v_squared', '2 * (a + b) * c / 3 * d'])('keeps the formula %s', (formula) => {
+    const graph = operationsToGraph(getOperationsFromCnl(`# f [Function]\n<input> a;\ndefinition: ${formula};`))
+    expect(graph.attributes).toEqual([expect.objectContaining({ name: 'definition', value: formula, unit: null })])
+  })
+
   it('basic attribute: mass: 70;', () => {
     const ops = getOperationsFromCnl('# Person [individual]\nmass: 70;')
     const attrs = opsOfType(ops, 'addAttribute')
